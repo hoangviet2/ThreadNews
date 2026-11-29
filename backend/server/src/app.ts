@@ -10,7 +10,6 @@ import { log, maintenance, rateLimit, verifyAppCheck, verifyIdToken, type AppEnv
 import { DOCS_HTML, openApi } from "./openapi";
 import { check } from "./routes/check";
 import { graph } from "./routes/graph";
-import { history } from "./routes/history";
 import { internal } from "./routes/internal";
 import { story } from "./routes/story";
 import { user } from "./routes/user";
@@ -47,5 +46,4 @@ app.use("/v1/*", timeout(30_000), maintenance, verifyAppCheck, verifyIdToken, ra
 app.route("/v1", user);
 app.route("/v1/graph", graph);
 app.route("/v1/check", check);
-app.route("/v1/history", history);
 app.route("/v1", story);

@@ -127,27 +127,6 @@ Cloud check with Google Search grounding + GraphRAG context. Ingests results int
 ```
 Cache rule: if the story's `lastCheckedAt` is within `graph_freshness_hours`, return the stored result (`cached: true`, no quota).
 
-### `POST /v1/history` — quota: `check` (cached results free)
-History explore: a past event, summarised, with a dated timeline and sources for each moment. No status (`current` / `moved_on`): the event is over. Not ingested into the graph.
-```json
-// request
-{ "query": "Fall of the Berlin Wall" }   // 2–200 chars
-```
-```json
-// 200
-{ "query": "Fall of the Berlin Wall",
-  "title": "Fall of the Berlin Wall",
-  "summary": "Two-sentence TL;DR.\nWho: …\nWhat: …\nWhen: …\nWhere: …\nWhy: …",
-  "period": { "start": "1989-11-09", "end": "1990-10-03" },   // YYYY-MM-DD, YYYY-MM or YYYY
-  "events": [{ "date": "1989-11-09", "headline": "…", "detail": "…",
-               "sources": [{ "url": "https://…", "publisher": "bbc.co.uk" }] }],   // oldest first
-  "sources": [ … ],                      // every grounded source
-  "grounding": { … },
-  "cached": false, "generatedAt": "…",
-  "usage": { "feature": "check", "used": 2, "limit": 3, "resetAt": "…" } }
-```
-Cost: 1 grounded + 1 structure call, charged to the `check` quota. Results are stored in `kg_history/{sha(normalized query)}` (API only, clients can't read it) and reused for everyone at no quota. Upstream failure → refund; `404 not_found` when no past news event matches (the search ran, so no refund).
-
 ### `GET /v1/explainer/:storyId` — no quota, any tier
 `200` explainer · `404 not_generated { "canGenerate": true|false }`
 ```json

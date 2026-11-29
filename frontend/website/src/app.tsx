@@ -7,7 +7,6 @@ import { AboutPage } from "./routes/about";
 import { CheckPage } from "./routes/check";
 import { ExplorePage } from "./routes/explore";
 import { FollowingPage } from "./routes/following";
-import { HistoryPage } from "./routes/history";
 import { HomePage } from "./routes/home";
 import { NotFoundPage } from "./routes/not-found";
 import { SettingsPage } from "./routes/settings";
@@ -55,7 +54,6 @@ export const router = createBrowserRouter([
       { path: "/", element: <HomePage /> },
       { path: "/check", element: <CheckPage /> },
       { path: "/explore", element: <ExplorePage /> },
-      { path: "/history", element: <HistoryPage /> },
       { path: "/story/:storyId", element: <StoryPage /> },
       {
         path: "/story/:storyId/graph",

@@ -159,11 +159,6 @@ export function createDemoApi(o: DemoApiOptions): ThreadNewsApi {
       return respond(found, false, q.usage);
     },
 
-    async history() {
-      await wait();
-      return err("demo_unavailable", 503, "History lookups need the ThreadNews API.");
-    },
-
     async getExplainer(storyId) {
       await wait();
       const d = demoStory(storyId);

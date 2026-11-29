@@ -77,15 +77,6 @@ export function ExplorePage() {
               Look up the latest
             </Link>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line p-6">
-            <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-1">
-              <span className="text-lg font-bold">Is this a past event?</span>
-              <span className="text-sm text-fg-2">See what happened, mapped on a timeline with sources for each moment.</span>
-            </div>
-            <Link to={`/history?q=${encodeURIComponent(q)}`} className={buttonClass("secondary", "lg")}>
-              Explore its history
-            </Link>
-          </div>
         </>
       )}
     </Container>

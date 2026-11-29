@@ -27,7 +27,6 @@ Vite + React + TypeScript SPA on **Firebase Hosting** (free). Shares UI (`packag
 |---|---|---|---|
 | `/` | Home | any | Input (URL or text), 3 example chips (seeded stories), how-it-works, install CTA |
 | `/check` | Check result | any | Runs the flow on pasted input; URL param `?u=` for a link |
-| `/history` | History explore | any | `?q=` past event → summary (5W), timeline with sources per moment, SourceList rail. No status badge. Uses one cloud check unless cached |
 | `/story/:storyId` | Explainer | any | Timeline + what changed from Firestore; explainer from API; Ask; Graph |
 | `/story/:storyId/graph` | Full-screen graph | any | Deep link from explainer |
 | `/following` | Followed stories | member | Guest → UpgradePrompt |

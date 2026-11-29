@@ -152,12 +152,6 @@ happening across it: main actors, main developments, what changed recently. Neut
 <entities>{top 15}</entities><stories>{top 10 with status}</stories><recent_changes>{≤ 10 superseded claims}</recent_changes>
 ```
 
-## 11. `HISTORY_RESEARCH_V1` + `STRUCTURE_HISTORY_V1` — API, history explore (`POST /v1/history`)
-Research (`model_cloud` + Google Search, free text): identify the past event the query refers to; summary (5W), period (start/end), 4–12 dated moments oldest first with the outlet that reported each. Prefer reporting from the time; say clearly if no event matches.
-Structure (`model_fallback`, JSON) → `HistoryOutput` in `backend/server/src/prompts.ts`:
-`{ found, title, tldr, who, what, when, where, why, start, end, events: [{ date, headline, detail, sources: number[] /* source-list indices */ }] }`.
-Sources are indices into the grounded source list, never URLs, so the model can't invent links. No status or truth wording.
-
 ---
 
 ## Token budgets
