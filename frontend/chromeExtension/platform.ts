@@ -83,7 +83,8 @@ function build(): Platform {
     },
   });
 
-  void loadRemoteConfig(app, config);
+  const remoteConfig = loadRemoteConfig(app, config);
+  const apiUrl = async () => (await remoteConfig, config.api_base_url.trim() || apiBase!);
 
   let dbP: Promise<Firestore> | undefined;
   const getDb = () => (dbP ??= import("firebase/firestore").then(({ getFirestore }) => getFirestore(app)));
@@ -96,7 +97,7 @@ function build(): Platform {
   return {
     surface: "extension",
     api: live
-      ? createHttpApi({ baseUrl: apiBase, getIdToken: auth.getIdToken, getAppCheckToken: async () => (await getToken(appCheck).catch(() => null))?.token ?? null })
+      ? createHttpApi({ baseUrl: apiUrl, getIdToken: auth.getIdToken, getAppCheckToken: async () => (await getToken(appCheck).catch(() => null))?.token ?? null })
       : createDemoApi({ getUser, store }),
     ai: createAiJobs(createFirebaseAiEngine(app, { cloudModel: () => config.model_fallback, limitedUseTokens: () => config.ai_limited_use_tokens })),
     auth,

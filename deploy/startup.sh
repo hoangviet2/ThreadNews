@@ -36,7 +36,7 @@ PROJECT_ID=$PROJECT
 INSTANCE_CONNECTION_NAME=$PROJECT:us-west1:threadnews-fdc
 DB_NAME=fdcdb
 DB_IAM_USER=threadnews-api@$PROJECT.iam
-ALLOWED_ORIGINS=https://$PROJECT.web.app,https://$PROJECT.firebaseapp.com,chrome-extension://jkemlohoabppeblpfaimplefhifngjjo
+ALLOWED_ORIGINS=https://$PROJECT.web.app,https://$PROJECT.firebaseapp.com,http://localhost:5173,chrome-extension://jkemlohoabppeblpfaimplefhifngjjo
 APP_CHECK_ENFORCE=true
 GEMINI_VERTEX=true
 ENV

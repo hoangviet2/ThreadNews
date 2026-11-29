@@ -1,9 +1,8 @@
 /**
- * Read-only story subgraph for the explainer / graph pages. Live mode reads Firestore directly
- * (cheap, no quota — docs/WEBSITE.md "Explainer page"); clients never write kg_* (hard rule 7).
- * A story loads with 4–5 queries (docs/architecture/03-data-model.md).
+ * Read-only story subgraph for the explainer / graph pages. Live mode runs the SQL Connect queries in
+ * dataconnect/connector/queries.gql (no quota); clients never write the graph (hard rule 7).
  */
-import type { Firestore } from "firebase/firestore";
+import type { FirebaseApp } from "firebase/app";
 import { ClaimDoc, EntityDoc, EventDoc, SourceDoc, StoryDoc } from "../schemas";
 import { demoStories, demoStory } from "../demo/data";
 
@@ -24,50 +23,37 @@ export const demoStorySource: StorySource = {
   },
 };
 
-/** Firestore Timestamps → ISO strings, recursively; drops embeddings. */
-function plain(data: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(data)) {
-    if (k === "embedding") continue;
-    out[k] = v && typeof v === "object" && "toDate" in v && typeof v.toDate === "function" ? (v.toDate() as Date).toISOString() : v;
-  }
-  return out;
-}
+/** SQL returns null for empty columns; the Zod schemas expect them to be absent. */
+const parseAll = <T>(schema: { safeParse(v: unknown): { success: boolean; data?: T } }, rows: readonly object[]): T[] =>
+  rows
+    .map((row) => schema.safeParse(Object.fromEntries(Object.entries(row).filter(([, v]) => v !== null))))
+    .flatMap((r) => (r.success && r.data ? [r.data] : []));
 
-function parseAll<T>(schema: { safeParse(v: unknown): { success: boolean; data?: T } }, docs: { id: string; data(): Record<string, unknown> }[]): T[] {
-  return docs.map((d) => schema.safeParse({ id: d.id, ...plain(d.data()) })).flatMap((r) => (r.success && r.data ? [r.data] : []));
-}
+/** The SDK is loaded on first use (keeps it out of the initial bundle). */
+export function createSqlStorySource(app: FirebaseApp): StorySource {
+  let sdk: Promise<{ dc: import("firebase/data-connect").DataConnect; q: typeof import("../dataconnect-sdk") }> | undefined;
+  const load = () =>
+    (sdk ??= Promise.all([import("firebase/data-connect"), import("../dataconnect-sdk")]).then(([{ getDataConnect }, q]) => ({ q, dc: getDataConnect(app, q.connectorConfig) })));
 
-/** Firestore is loaded on first use (keeps it out of the initial bundle). */
-export function createFirestoreStorySource(getDb: () => Promise<Firestore>): StorySource {
   return {
     async getStory(id) {
-      const [db, { collection, doc, documentId, getDoc, getDocs, limit, orderBy, query, where }] = await Promise.all([getDb(), import("firebase/firestore")]);
-      const snap = await getDoc(doc(db, "kg_stories", id));
-      if (!snap.exists()) return null;
-      const story = StoryDoc.safeParse({ id: snap.id, ...plain(snap.data()) });
-      if (!story.success) return null;
-
-      const [events, claims, sources] = await Promise.all([
-        getDocs(query(collection(db, "kg_events"), where("storyId", "==", id), orderBy("date", "desc"), limit(50))),
-        getDocs(query(collection(db, "kg_claims"), where("storyId", "==", id), limit(100))),
-        getDocs(query(collection(db, "kg_sources"), where("storyId", "==", id), limit(30))),
-      ]);
-      const ids = story.data.entityIds.slice(0, 30);
-      const entities = ids.length ? await getDocs(query(collection(db, "kg_entities"), where(documentId(), "in", ids))) : null;
-
+      const { q, dc } = await load();
+      const { data } = await q.storyBundle(dc, { id });
+      const [story] = parseAll(StoryDoc, data.story ? [data.story] : []);
+      if (!story) return null;
+      const ids = story.entityIds.slice(0, 30);
+      const entities = ids.length ? (await q.entitiesByIds(dc, { ids })).data.entities : [];
       return {
-        story: story.data,
-        events: parseAll(EventDoc, events.docs),
-        claims: parseAll(ClaimDoc, claims.docs),
-        sources: parseAll(SourceDoc, sources.docs),
-        entities: entities ? parseAll(EntityDoc, entities.docs) : [],
+        story,
+        events: parseAll(EventDoc, data.events),
+        claims: parseAll(ClaimDoc, data.claims),
+        sources: parseAll(SourceDoc, data.sources),
+        entities: parseAll(EntityDoc, entities),
       };
     },
     async recent(n) {
-      const [db, { collection, getDocs, limit, orderBy, query }] = await Promise.all([getDb(), import("firebase/firestore")]);
-      const snap = await getDocs(query(collection(db, "kg_stories"), orderBy("lastUpdatedAt", "desc"), limit(n)));
-      return parseAll(StoryDoc, snap.docs);
+      const { q, dc } = await load();
+      return parseAll(StoryDoc, (await q.recentStories(dc, { limit: n })).data.stories);
     },
   };
 }

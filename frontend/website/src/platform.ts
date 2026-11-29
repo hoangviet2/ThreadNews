@@ -8,7 +8,7 @@ import {
   createDemoAuth,
   createFirebaseAiEngine,
   createFirebaseAuthAdapter,
-  createFirestoreStorySource,
+  createSqlStorySource,
   createHttpApi,
   createAiJobs,
   demoStorySource,
@@ -103,7 +103,8 @@ function build(): Platform {
     },
   });
 
-  void loadRemoteConfig(app, config);
+  const remoteConfig = loadRemoteConfig(app, config);
+  const apiUrl = async () => (await remoteConfig, config.api_base_url.trim() || apiBase!);
 
   const live = !!apiBase;
   const getUser = () => {
@@ -115,14 +116,14 @@ function build(): Platform {
     surface: "web",
     api: live
       ? createHttpApi({
-          baseUrl: apiBase,
+          baseUrl: apiUrl,
           getIdToken: auth.getIdToken,
           getAppCheckToken: async () => (appCheck ? (await getToken(appCheck)).token : null),
         })
       : createDemoApi({ getUser, store }),
     ai: createAiJobs(createFirebaseAiEngine(app, { cloudModel: () => config.model_fallback, limitedUseTokens: () => config.ai_limited_use_tokens })),
     auth,
-    stories: live ? createFirestoreStorySource(getDb) : demoStorySource,
+    stories: live ? createSqlStorySource(app) : demoStorySource,
     saveCheck: live ? createCheckWriter(getDb, () => auth.current()) : undefined,
     config,
     store,

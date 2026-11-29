@@ -1,5 +1,7 @@
 # BACKEND.md: the ThreadNews backend, for the frontend
 
+> **2026-11-29 cut-over:** the live API is now the Python service at `https://threadnewsapi.136-67-251-179.sslip.io` (`backend-py/`, Compute Engine VM, Cloud SQL via SQL Connect; `/docs`, `/healthz`). The base URL has **no `/api`** suffix. App Check is **enforced**. The Cloud Functions API and Firestore graph described below are the previous setup and are no longer used by the clients; see `backend-py/README.md`.
+
 Everything the website and the Chrome extension need from the backend: what's live, how to call it, what to configure, and how to deploy the web app and the extension against it.
 Deeper docs: `docs/API.md` (contract), `docs/GRAPHRAG.md` (graph), `docs/architecture/*`, `docs/DEPLOYMENT.md`.
 
@@ -57,7 +59,7 @@ VITE_FIREBASE_AUTH_DOMAIN=threadnews-4c8bd.firebaseapp.com
 VITE_FIREBASE_PROJECT_ID=threadnews-4c8bd
 VITE_FIREBASE_APP_ID=1:854758859427:web:3c3dfb3741c2655d765516
 VITE_RECAPTCHA_SITE_KEY=               # reCAPTCHA Enterprise site key (§5)
-VITE_API_BASE_URL=https://us-central1-threadnews-4c8bd.cloudfunctions.net/api
+VITE_API_BASE_URL=https://threadnewsapi.136-67-251-179.sslip.io
 VITE_USE_EMULATORS=false
 ```
 
@@ -67,7 +69,7 @@ WXT_FIREBASE_API_KEY=AIzaSyAgWKxe2Yz-vYMa0Gz_IfB-k0N2OOhetGo
 WXT_FIREBASE_AUTH_DOMAIN=threadnews-4c8bd.firebaseapp.com
 WXT_FIREBASE_PROJECT_ID=threadnews-4c8bd
 WXT_FIREBASE_APP_ID=1:854758859427:web:3c3dfb3741c2655d765516
-WXT_API_BASE_URL=https://us-central1-threadnews-4c8bd.cloudfunctions.net/api
+WXT_API_BASE_URL=https://threadnewsapi.136-67-251-179.sslip.io
 WXT_WEBSITE_URL=https://threadnews-4c8bd.web.app
 WXT_APPCHECK_DEBUG_TOKEN=              # judge build only (§5), never commit
 WXT_OAUTH_CLIENT_ID=                   # Chrome Extension OAuth client (§7)

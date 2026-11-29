@@ -7,6 +7,8 @@ export const RC_DEFAULTS = {
   maintenance_mode: false,
   // Only needed if App Check replay protection is turned on (adds latency).
   ai_limited_use_tokens: false,
+  // Overrides the build-time API URL when set (cut-over and rollback without a rebuild).
+  api_base_url: "",
 } as const;
 
 export type RcKey = keyof typeof RC_DEFAULTS;

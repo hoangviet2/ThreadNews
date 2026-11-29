@@ -11,6 +11,7 @@
  * `reason=` and `url=` are optional extensions; reason defaults to "revised".
  */
 import type { Change, ChangeReason, Claim, Source } from "../schemas";
+import PREDICATES from "./predicates.json";
 
 export type ContextClaim = {
   id: string;
@@ -66,8 +67,14 @@ const splitIds = (s?: string) => (s ? s.split(/[,|]/).filter(Boolean) : []);
 export const slug = (s: string) =>
   s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
 
+/** "deaths" and "fatalities" are "death toll": the same map the server keys claims with. */
+const canonicalPredicate = (p: string) => {
+  const words = slug(p).replace(/-/g, " ");
+  return (PREDICATES as Record<string, string>)[words] ?? words;
+};
+
 /** Identity of a fact across time (docs/architecture/03-data-model.md). */
-export const claimKey = (c: { subject: string; predicate: string }) => `${slug(c.subject)}::${slug(c.predicate)}`;
+export const claimKey = (c: { subject: string; predicate: string }) => `${slug(c.subject)}::${slug(canonicalPredicate(c.predicate))}`;
 
 const norm = (v: string) => v.toLowerCase().replace(/[\s,]+/g, " ").replace(/^\$/, "").trim();
 

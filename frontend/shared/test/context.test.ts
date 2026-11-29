@@ -71,3 +71,8 @@ describe("story helpers", async () => {
     expect(articleEventId(b, d.article.url)).toBe("e2");
   });
 });
+
+it("predicate synonyms match like on the server", () => {
+  expect(claimKey({ subject: "Quake", predicate: "Deaths" })).toBe(claimKey({ subject: "quake", predicate: "death toll" }));
+  expect(claimKey({ subject: "Acme", predicate: "Chief Executive" })).toBe("acme::ceo");
+});

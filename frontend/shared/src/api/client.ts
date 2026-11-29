@@ -36,7 +36,7 @@ export type ThreadNewsApi = {
 };
 
 export type HttpApiOptions = {
-  baseUrl: string;
+  baseUrl: string | (() => Promise<string>);
   getIdToken: () => Promise<string | null>;
   getAppCheckToken: () => Promise<string | null>;
   timeoutMs?: number;
@@ -46,8 +46,6 @@ const FollowResult = z.object({ following: z.boolean(), count: z.number() });
 const UnfollowResult = z.object({ following: z.boolean() });
 
 export function createHttpApi(o: HttpApiOptions): ThreadNewsApi {
-  const base = o.baseUrl.replace(/\/+$/, "");
-
   async function call<T>(schema: z.ZodType<T>, method: string, path: string, body?: unknown): Promise<ApiResult<T>> {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), o.timeoutMs ?? 60_000); // grounded explainer can take ~45s
@@ -56,6 +54,7 @@ export function createHttpApi(o: HttpApiOptions): ThreadNewsApi {
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (idToken) headers.Authorization = `Bearer ${idToken}`;
       if (appCheck) headers["X-Firebase-AppCheck"] = appCheck;
+      const base = (typeof o.baseUrl === "function" ? await o.baseUrl() : o.baseUrl).replace(/\/+$/, "");
       const res = await fetch(`${base}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: ctrl.signal });
       const json: unknown = await res.json().catch(() => undefined);
       if (!res.ok) {
