@@ -24,7 +24,7 @@ Run locally with `uv run --env-file .env uvicorn app.main:app --reload` (copy `.
 3. Redeploy after pushing to `main`: `deploy/deploy.sh`.
 4. Check: `API_URL=https://… SMOKE_APPCHECK_DEBUG_TOKEN=… uv run python -m scripts.smoke`.
 
-Secrets `GEMINI_API_KEY` and `CRON_SECRET` come from Secret Manager. Jobs: `python -m app.jobs.{communities,recheck,cleanup}` (hourly, 6-hourly, daily).
+Gemini runs through Vertex AI as the VM's service account (`GEMINI_VERTEX=true`); set it to `false` to use the Developer API with the `GEMINI_API_KEY` secret. `CRON_SECRET` comes from Secret Manager. Jobs: `python -m app.jobs.{communities,recheck,cleanup}` (hourly, 6-hourly, daily).
 
 Seeding still uses `backend/server/scripts/seed.mjs` (`API_BASE_URL=… CRON_SECRET=… pnpm seed <file>`).
 

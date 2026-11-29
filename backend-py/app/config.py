@@ -16,6 +16,8 @@ DB_IAM_USER = os.getenv("DB_IAM_USER", "")
 DATABASE_URL = os.getenv("DATABASE_URL", "")
 ALLOWED_ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
 APP_CHECK_ENFORCE = os.getenv("APP_CHECK_ENFORCE", "true") != "false"
+# true: call the same models through Vertex AI as the VM's service account (no API key).
+GEMINI_VERTEX = os.getenv("GEMINI_VERTEX", "false") == "true"
 
 RC_DEFAULTS: dict = {
     "model_fallback": "gemini-3.5-flash-lite",

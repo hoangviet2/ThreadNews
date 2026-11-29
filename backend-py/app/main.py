@@ -46,6 +46,7 @@ app = FastAPI(
     openapi_url="/v1/openapi.json",
     docs_url="/docs",
     redoc_url=None,
+    redirect_slashes=False,
     lifespan=lifespan,
 )
 for r in (user, graph, check, explainer, ask, internal):

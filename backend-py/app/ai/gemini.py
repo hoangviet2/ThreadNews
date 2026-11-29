@@ -1,4 +1,4 @@
-"""Gemini Developer API via google-genai. Every failure surfaces as upstream_error (502)."""
+"""Gemini via google-genai: Developer API with a key, or Vertex AI (GEMINI_VERTEX). Every failure surfaces as upstream_error (502)."""
 
 import asyncio
 import json
@@ -19,7 +19,10 @@ _client: genai.Client | None = None
 def client() -> genai.Client:
     global _client
     if not _client:
-        _client = genai.Client(api_key=config.secret("GEMINI_API_KEY"), http_options=types.HttpOptions(timeout=20_000))
+        auth = (
+            {"vertexai": True, "project": config.PROJECT_ID, "location": "global"} if config.GEMINI_VERTEX else {"api_key": config.secret("GEMINI_API_KEY")}
+        )
+        _client = genai.Client(**auth, http_options=types.HttpOptions(timeout=20_000))
     return _client
 
 

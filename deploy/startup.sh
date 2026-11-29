@@ -36,6 +36,7 @@ DB_NAME=fdcdb
 DB_IAM_USER=threadnews-api@$PROJECT.iam
 ALLOWED_ORIGINS=https://$PROJECT.web.app,https://$PROJECT.firebaseapp.com,chrome-extension://jkemlohoabppeblpfaimplefhifngjjo
 APP_CHECK_ENFORCE=true
+GEMINI_VERTEX=true
 ENV
 
 cp /opt/threadnews/deploy/*.service /opt/threadnews/deploy/*.timer /etc/systemd/system/

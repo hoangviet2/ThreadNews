@@ -98,7 +98,7 @@ def main() -> None:
     s, found = call(API, "/v1/graph/search", guest, {"query": "Artemis Moon"})
     check("search", s == 200 and found["items"], (s, found))
 
-    sid = first.get("storyId", "")
+    sid = first.get("storyId") or "missing"
     s, made = call(API, "/v1/explainer", member, {"storyId": sid})
     check("generate explainer", s == 200 and made.get("sections"), (s, made))
     s, read = call(API, f"/v1/explainer/{sid}", guest)
