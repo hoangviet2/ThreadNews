@@ -1,0 +1,7 @@
+# API_HOST is filled in by startup.sh (<name>.<static-ip>.sslip.io). Caddy gets the TLS certificate itself.
+API_HOST {
+	request_body {
+		max_size 32KB
+	}
+	reverse_proxy 127.0.0.1:8000
+}

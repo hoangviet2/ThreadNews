@@ -1,0 +1,5 @@
+connectorId: "web"
+generate:
+  javascriptSdk:
+    outputDir: "../../frontend/shared/src/dataconnect-sdk"
+    package: "@threadnews/dataconnect"

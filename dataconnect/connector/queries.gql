@@ -1,0 +1,69 @@
+# Read-only. The graph is public to any signed-in user, guests (anonymous) included. No client mutations.
+
+query StoryBundle($id: String!)
+@auth(level: USER_ANON, insecureReason: "The news graph is public data; any signed-in reader may see any story.") {
+  story(key: { id: $id }) {
+    id
+    title
+    summary
+    status
+    lastUpdatedAt
+    lastCheckedAt
+    followerCount
+    communityId
+    entityIds
+  }
+  events(where: { storyId: { eq: $id } }, orderBy: [{ date: DESC }], limit: 50) {
+    id
+    storyId
+    date
+    headline
+    description
+    sourceIds
+  }
+  claims(where: { storyId: { eq: $id } }, limit: 100) {
+    id
+    storyId
+    eventId
+    claimKey
+    subject
+    predicate
+    value
+    asOf
+    status
+    supersededBy
+    reason
+    sourceIds
+  }
+  sources(where: { storyId: { eq: $id } }, limit: 30) {
+    id
+    url
+    publisher
+    title
+    publishedAt
+    storyId
+  }
+}
+
+query EntitiesByIds($ids: [String!]!)
+@auth(level: USER_ANON, insecureReason: "Public graph data.") {
+  entities(where: { id: { in: $ids } }, limit: 30) {
+    id
+    name
+    type
+    description
+    communityId
+  }
+}
+
+query RecentStories($limit: Int!)
+@auth(level: USER_ANON, insecureReason: "Public graph data.") {
+  stories(orderBy: [{ lastUpdatedAt: DESC }], limit: $limit) {
+    id
+    title
+    summary
+    status
+    lastUpdatedAt
+    entityIds
+  }
+}

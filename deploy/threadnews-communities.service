@@ -1,0 +1,12 @@
+[Unit]
+Description=ThreadNews community build
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=threadnews
+WorkingDirectory=/opt/threadnews/backend-py
+EnvironmentFile=/etc/threadnews.env
+ExecStart=/opt/threadnews/backend-py/.venv/bin/python -m app.jobs.communities
+TimeoutStartSec=900

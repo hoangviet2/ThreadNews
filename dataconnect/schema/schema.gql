@@ -1,0 +1,151 @@
+# The Python API writes rows with plain SQL; clients only read, through connector/queries.gql.
+# Ids are strings so Firestore ids migrate unchanged. "Many" links are id arrays, as in the old documents.
+# Embeddings come from the API (gemini-embedding-2, 768). Never use _embed: different model, vectors wouldn't compare.
+
+type Story @table {
+  id: String!
+  title: String!
+  summary: String
+  status: String!
+  lastUpdatedAt: Timestamp! @index
+  lastCheckedAt: Timestamp
+  createdAt: Timestamp!
+  followerCount: Int!
+  communityId: String
+  entityIds: [String!]!
+  entityNorms: [String!]!
+  lastGrounding: Any
+  embedding: Vector @col(size: 768)
+}
+
+type Event @table {
+  id: String!
+  storyId: String! @index
+  date: String!
+  headline: String!
+  description: String
+  sourceIds: [String!]!
+  createdAt: Timestamp!
+  embedding: Vector @col(size: 768)
+}
+
+type Claim @table {
+  id: String!
+  storyId: String! @index
+  eventId: String!
+  claimKey: String!
+  subject: String!
+  predicate: String!
+  value: String!
+  asOf: String
+  status: String!
+  supersededBy: String
+  reason: String
+  sourceIds: [String!]!
+  createdAt: Timestamp!
+  embedding: Vector @col(size: 768)
+}
+
+type Entity @table {
+  id: String!
+  name: String!
+  normName: String! @index
+  type: String!
+  aliases: [String!]!
+  description: String
+  descriptionUpdatedAt: Timestamp
+  degree: Int!
+  communityId: String
+  createdAt: Timestamp!
+  embedding: Vector @col(size: 768)
+}
+
+type Source @table {
+  id: String!
+  url: String!
+  publisher: String!
+  title: String
+  publishedAt: String
+  storyId: String @index
+  firstSeenAt: Timestamp!
+}
+
+type Community @table {
+  id: String!
+  level: Int!
+  parentId: String
+  title: String!
+  summary: String!
+  keyEntityIds: [String!]!
+  storyIds: [String!]!
+  memberIds: [String!]!
+  size: Int!
+  updatedAt: Timestamp!
+  embedding: Vector @col(size: 768)
+}
+
+type Explainer @table(key: ["storyId"]) {
+  storyId: String!
+  sections: Any!
+  grounding: Any
+  generatedAt: Timestamp!
+  model: String!
+  basedOnEventId: String!
+}
+
+# Entity co-occurrence: the graph the communities job clusters.
+type EntityEdge @table(key: ["a", "b"]) {
+  a: String!
+  b: String!
+  relation: String!
+  weight: Int!
+}
+
+type CheckRecord @table {
+  id: String!
+  uid: String! @index
+  createdAt: Timestamp!
+  articleUrl: String!
+  urlHash: String!
+  headline: String!
+  publisher: String
+  publishedAt: String
+  claims: Any!
+  entities: [String!]!
+  storyId: String
+  result: Any!
+  inference: String!
+  source: String!
+}
+
+type Follow @table(key: ["uid", "storyId"]) {
+  uid: String!
+  storyId: String!
+  articleUrl: String!
+  followedAt: Timestamp!
+  lastSeenEventId: String
+  lastNotifiedAt: Timestamp
+}
+
+# Per-user daily quotas, and the global AI budget under uid "_global".
+type Usage @table(key: ["uid", "day", "feature"]) {
+  uid: String!
+  day: String!
+  feature: String!
+  count: Int!
+  updatedAt: Timestamp!
+}
+
+type IngestMarker @table(key: ["checkId"]) {
+  checkId: String!
+  storyId: String!
+  status: String!
+  created: Boolean!
+  at: Timestamp!
+}
+
+# Small job bookkeeping (dirty community ids).
+type Meta @table(key: ["key"]) {
+  key: String!
+  value: Any!
+}

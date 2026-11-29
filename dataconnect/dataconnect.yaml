@@ -1,0 +1,11 @@
+specVersion: "v1"
+serviceId: "threadnews"
+location: "us-west1"
+schema:
+  source: "./schema"
+  datasource:
+    postgresql:
+      database: "fdcdb"
+      cloudSql:
+        instanceId: "threadnews-fdc"
+connectorDirs: ["./connector"]

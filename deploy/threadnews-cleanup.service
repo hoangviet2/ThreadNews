@@ -1,0 +1,12 @@
+[Unit]
+Description=ThreadNews daily cleanup
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=threadnews
+WorkingDirectory=/opt/threadnews/backend-py
+EnvironmentFile=/etc/threadnews.env
+ExecStart=/opt/threadnews/backend-py/.venv/bin/python -m app.jobs.cleanup
+TimeoutStartSec=900
