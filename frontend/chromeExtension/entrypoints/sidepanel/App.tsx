@@ -1,11 +1,10 @@
-import { BRAND, useAuth, useCheckFlow, useDeviceRuns, useFollows, usePlatform, type FlowState } from "@threadnews/shared";
-import { AccountChip, AskBox, Button, CheckResultView, EmptyState, LogoMark, OfflineBanner, OnDeviceSetup, QuotaMeter } from "@threadnews/shared/ui";
+import { BRAND, useAuth, useCheckFlow, useDeviceRuns, usePlatform, type FlowState } from "@threadnews/shared";
+import { AccountChip, Button, CheckResultView, EmptyState, LogoMark, OfflineBanner, OnDeviceSetup, QuotaMeter } from "@threadnews/shared/ui";
 import { FileText, Info, LockKeyhole, RefreshCw, Settings, Zap } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { getCached, putCached } from "../../components/result-cache";
 import { SettingsView } from "../../components/SettingsView";
 import { requestAllSites, useActiveTab } from "../../components/use-active-tab";
-import { send } from "../../messages";
 
 export function App() {
   const [view, setView] = useState<"main" | "settings">("main");
@@ -60,7 +59,6 @@ function MainView() {
   const { state: tab, refresh } = useActiveTab();
   const { state, run, restore, reset } = useCheckFlow();
   const current = useRef<string | null>(null);
-  useFollowBadge();
 
   // New article in the active tab → cached result or a fresh check.
   useEffect(() => {
@@ -96,9 +94,8 @@ function MainView() {
       )}
       {tab.kind === "ready" && (
         <>
-          <CheckResultView state={state} layout="panel" explainerNewTab explainerHref={(id) => `${websiteUrl}/story/${id}?u=${encodeURIComponent(tab.article.url)}`} onRetry={recheck} />
+          <CheckResultView state={state} layout="panel" explainerNewTab storyLinkLabel="Open full story on ThreadNews" explainerHref={(id) => `${websiteUrl}/app/story/${id}?u=${encodeURIComponent(tab.article.url)}`} onRetry={recheck} />
           {state.phase === "done" && state.result && state.result.status !== "not_news" && <RecheckLink state={state} onClick={recheck} />}
-          <AskBox storyId={state.result?.storyId} />
         </>
       )}
       <p className="m-0 text-xs leading-normal text-muted">
@@ -156,12 +153,4 @@ function PermissionCard({ onGranted }: { onGranted: () => void }) {
       {denied && <span className="text-xs text-muted">No problem — click the toolbar icon on any article to check it.</span>}
     </section>
   );
-}
-
-/** Members: keep the toolbar badge in sync with unread follows (docs/EXTENSION.md "Badge & updates"). */
-function useFollowBadge() {
-  const follows = useFollows();
-  useEffect(() => {
-    if (follows.data) void send({ type: "badge:set", count: follows.data.filter((f) => f.unread).length });
-  }, [follows.data]);
 }

@@ -86,7 +86,7 @@ export function CheckPage() {
         <ResultPage state={state} articleUrl={job.article.url} keywords={!!job.keywords} />
       ) : (
         <div className="max-w-3xl">
-          <CheckResultView state={state} layout="page" explainerHref={(id) => `/story/${id}`} onRetry={() => void run({ article: job.article, presetClaims: job.preset })} />
+          <CheckResultView state={state} layout="page" explainerHref={(id) => `/story/${id}`} followSlot={(id, url) => <FollowButton storyId={id} articleUrl={url} />} onRetry={() => void run({ article: job.article, presetClaims: job.preset })} />
         </div>
       )}
     </Container>

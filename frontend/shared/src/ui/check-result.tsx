@@ -1,9 +1,9 @@
-import { Bell, BellOff, ExternalLink } from "lucide-react";
-import { useState } from "react";
+import { ExternalLink } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { errorCopy } from "../api/client";
 import type { FlowState } from "../flow/check-flow";
 import { relativeTime } from "../format";
-import { useAuth, useFollow, useMe } from "../react/hooks";
+import { useAuth, useMe } from "../react/hooks";
 import { MEMBER_BENEFITS, UpgradePrompt } from "./account";
 import { ArticleRow } from "./article";
 import { ChangeCard } from "./change-card";
@@ -19,21 +19,6 @@ const PHASE_NOTE: Partial<Record<FlowState["phase"], string>> = {
   cloud_checking: "Searching for newer reports…",
 };
 
-export function FollowButton({ storyId, articleUrl }: { storyId: string; articleUrl: string }) {
-  const { tier } = useAuth();
-  const { following, toggle } = useFollow(storyId, articleUrl);
-  if (tier === "guest") return <UpgradePrompt compact title="Sign in to follow this story and hear when it moves again" />;
-  return (
-    <div className="flex flex-col gap-1">
-      <Button variant="secondary" loading={toggle.isPending} onClick={() => toggle.mutate()} aria-pressed={following}>
-        {following ? <BellOff size={16} aria-hidden /> : <Bell size={16} aria-hidden />}
-        {following ? "Following · Unfollow" : "Follow this story"}
-      </Button>
-      {toggle.isError && <span className="text-center text-xs text-disputed">{errorCopy(toggle.error, tier)}</span>}
-    </div>
-  );
-}
-
 /**
  * Full check result: status first, then the evidence (DESIGN.md §6). Same structure in the
  * side panel (`layout="panel"`) and on the website's /check page (`layout="page"`).
@@ -43,12 +28,17 @@ export function CheckResultView({
   layout = "panel",
   explainerHref,
   explainerNewTab = false,
+  storyLinkLabel,
+  followSlot,
   onRetry,
 }: {
   state: FlowState;
   layout?: "panel" | "page";
   explainerHref?: (storyId: string) => string;
   explainerNewTab?: boolean;
+  /** One fixed label for the story link, shown for every known story (the extension). */
+  storyLinkLabel?: string;
+  followSlot?: (storyId: string, articleUrl: string) => ReactNode;
   onRetry?: () => void;
 }) {
   const { tier } = useAuth();
@@ -62,7 +52,7 @@ export function CheckResultView({
   const explainerLink = (label = "Open full explainer", variant: "primary" | "secondary" = "primary") =>
     result?.storyId && explainerHref ? (
       <ButtonLink href={explainerHref(result.storyId)} variant={variant} {...(explainerNewTab ? { target: "_blank", rel: "noopener" } : {})}>
-        {label}
+        {storyLinkLabel ?? label}
         <ExternalLink size={16} aria-hidden />
       </ButtonLink>
     ) : null;
@@ -136,7 +126,7 @@ export function CheckResultView({
         )}
       </div>
     );
-    const follow = result.storyId && <FollowButton storyId={result.storyId} articleUrl={article.url} />;
+    const follow = result.storyId && followSlot?.(result.storyId, article.url);
 
     switch (result.status) {
       case "moved_on":
@@ -164,6 +154,7 @@ export function CheckResultView({
           <>
             {hero}
             {summaryBlock}
+            {storyLinkLabel && explainerLink(undefined, "secondary")}
             {follow}
             {sources}
           </>

@@ -1,7 +1,7 @@
 /**
  * Side panel wiring (docs/EXTENSION.md "Side panel architecture"): Firebase app, auth from
- * `firebase/auth/web-extension` + chrome.identity, App Check debug provider with a CustomProvider
- * (no remote script), Remote Config, AI Logic. Falls back to demo mode when not configured.
+ * `firebase/auth/web-extension` + chrome.identity, App Check through the website's
+ * reCAPTCHA bridge (no remote script; debug token as a fallback build option), Remote Config, AI Logic. Falls back to demo mode when not configured.
  */
 import {
   createAiJobs,
@@ -23,6 +23,7 @@ import { initializeApp } from "firebase/app";
 import { CustomProvider, getToken, initializeAppCheck, type AppCheck } from "firebase/app-check";
 import { getAuth, GoogleAuthProvider, linkWithCredential, onAuthStateChanged, signInAnonymously, signInWithCredential, signOut } from "firebase/auth/web-extension";
 import type { Firestore } from "firebase/firestore";
+import { bridgeToken } from "./components/appcheck-bridge";
 
 declare global {
   // eslint-disable-next-line no-var
@@ -51,15 +52,10 @@ function build(): Platform {
 
   const app = initializeApp(options);
 
-  // reCAPTCHA can't load in an extension page without remote code → debug provider (judge build only).
-  let appCheck: AppCheck | null = null;
-  if (env.WXT_APPCHECK_DEBUG_TOKEN) {
-    globalThis.FIREBASE_APPCHECK_DEBUG_TOKEN = env.WXT_APPCHECK_DEBUG_TOKEN;
-    appCheck = initializeAppCheck(app, {
-      provider: new CustomProvider({ getToken: () => Promise.reject(new Error("App Check runs in debug mode in the extension")) }),
-      isTokenAutoRefreshEnabled: true,
-    });
-  }
+  // reCAPTCHA can't load in an extension page without remote code: tokens come from the website's bridge page.
+  // WXT_APPCHECK_DEBUG_TOKEN switches to the debug provider instead (fallback; never commit it).
+  if (env.WXT_APPCHECK_DEBUG_TOKEN) globalThis.FIREBASE_APPCHECK_DEBUG_TOKEN = env.WXT_APPCHECK_DEBUG_TOKEN;
+  const appCheck: AppCheck = initializeAppCheck(app, { provider: new CustomProvider({ getToken: () => bridgeToken(WEBSITE_URL) }), isTokenAutoRefreshEnabled: true });
 
   const fbAuth = getAuth(app);
   const auth = createFirebaseAuthAdapter({
@@ -100,9 +96,9 @@ function build(): Platform {
   return {
     surface: "extension",
     api: live
-      ? createHttpApi({ baseUrl: apiBase, getIdToken: auth.getIdToken, getAppCheckToken: async () => (appCheck ? (await getToken(appCheck)).token : null) })
+      ? createHttpApi({ baseUrl: apiBase, getIdToken: auth.getIdToken, getAppCheckToken: async () => (await getToken(appCheck).catch(() => null))?.token ?? null })
       : createDemoApi({ getUser, store }),
-    ai: createAiJobs(createFirebaseAiEngine(app, { cloudModel: () => config.model_fallback })),
+    ai: createAiJobs(createFirebaseAiEngine(app, { cloudModel: () => config.model_fallback, limitedUseTokens: () => config.ai_limited_use_tokens })),
     auth,
     stories: demoStorySource, // the side panel never reads the graph directly
     saveCheck: live ? createCheckWriter(getDb, () => auth.current()) : undefined,
