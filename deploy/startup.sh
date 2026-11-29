@@ -23,7 +23,9 @@ fi
 git config --system --get-all safe.directory | grep -qx /opt/threadnews || git config --system --add safe.directory /opt/threadnews
 
 cd /opt/threadnews/backend-py
-uv sync --frozen --no-dev
+# The service user can't write caches, so compile bytecode now: without it every start takes minutes on an e2-micro.
+uv sync --frozen --no-dev --compile-bytecode
+.venv/bin/python -m compileall -q app
 chmod -R a+rX /opt/threadnews /opt/uv-python
 
 # Non-secret config only. Secrets are read from Secret Manager by the app.
