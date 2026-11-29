@@ -4,7 +4,7 @@
 
 Built for **#BuildHybridAI 2026** with **Firebase AI Logic hybrid inference**: Gemini Nano runs on your computer first; the cloud (Gemini + Google Search) is used only when needed. A **knowledge graph with GraphRAG** remembers every story, so known stories are checked entirely on-device.
 
-- **Website:** `https://<project-id>.web.app` · **API docs:** `https://us-central1-threadnews-4c8bd.cloudfunctions.net/api/docs`
+- **Website:** https://threadnews-4c8bd.web.app · **API docs:** https://threadnewsapi.136-67-251-179.sslip.io/docs
 - **Extension:** download the latest `threadnews-extension.zip` from [Releases](../../releases) → see *Install the extension* below.
 - **Demo video:** `<YouTube link>`
 
@@ -29,7 +29,7 @@ Only extracted claims, entities and the headline ever leave the device.
 
 ## Tech
 
-Firebase **AI Logic** (hybrid, `PREFER_ON_DEVICE`) · **Auth** (anonymous guests + Google) · **Firestore** (data + knowledge graph + vector search) · **App Check** · **Remote Config** · **Hosting** — all on the free Spark plan. API on Vercel (Hono, TypeScript), scheduled jobs on GitHub Actions. React + Vite website, WXT + React Chrome extension.
+Firebase **AI Logic** (hybrid, `PREFER_ON_DEVICE`) · **Auth** (anonymous guests + Google) · **App Check** with reCAPTCHA Enterprise · **SQL Connect** (Cloud SQL for PostgreSQL + pgvector: the knowledge graph) · **Remote Config** · **Hosting**. API in Python (FastAPI) on a Compute Engine e2-micro behind Caddy, Gemini through Vertex AI with Google Search, scheduled jobs as systemd timers. React + Vite website, WXT + React Chrome extension.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -39,7 +39,9 @@ See [ARCHITECTURE.md](ARCHITECTURE.md).
 2. Download and unzip `threadnews-extension.zip` from Releases.
 3. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, pick the unzipped folder.
 4. Open any news article, click the ThreadNews icon → side panel opens → **Enable on-device AI** (first time only; the model download can take a few minutes).
-5. Try as a guest, then **Sign in with Google** for higher limits.
+5. Guests get 3 cloud checks a day with no account.
+
+On the website, open **Try it**, sign in with Google (free) and paste a link or headline. Access is free through December 16, 2026.
 
 Check model status at `chrome://on-device-internals`.
 
@@ -47,16 +49,16 @@ Check model status at `chrome://on-device-internals`.
 
 ```bash
 pnpm i
-cp apps/web/.env.example apps/web/.env.local
-cp apps/api/.env.example apps/api/.env.local
-cp apps/extension/.env.example apps/extension/.env.local
-pnpm emulators   # in one terminal
-pnpm dev         # web on :5173, api on :8787
+cp frontend/website/.env.example frontend/website/.env.local          # fill in the public Firebase config
+cp frontend/chromeExtension/.env.example frontend/chromeExtension/.env.local
+pnpm dev         # website on :5173
 pnpm dev:ext     # extension
-pnpm seed        # load demo stories into the graph
+pnpm test && pnpm typecheck
 ```
 
-Full setup: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+API (Python 3.12, `uv`): see [backend-py/README.md](backend-py/README.md) for tests, local runs and deployment. `backend/server` and `backend/graphRAG` are the previous TypeScript backend.
+
+Local website development needs an App Check debug token (`VITE_APPCHECK_DEBUG_TOKEN`, registered in the Firebase console).
 
 ## Contributor setup (Claude Code)
 
@@ -76,4 +78,4 @@ Rules for which skill wins when they conflict: `CLAUDE.md` → *Skills & tooling
 
 ## License
 
-Apache-2.0
+[MIT](LICENSE)

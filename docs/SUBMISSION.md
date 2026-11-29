@@ -9,7 +9,7 @@ Hackathon: https://firebasehybridaihackathon.devpost.com/ · **Deadline Mon Nov 
 - [ ] New project (no prior work) — say so explicitly.
 - [ ] English UI; installs and runs; matches video + description.
 - [ ] Public GitHub repo with all source + run instructions (README).
-- [ ] Open-source license visible in repo About (**Apache-2.0**).
+- [ ] Open-source license visible in repo About (**MIT**).
 - [ ] No production API keys / service account / secrets / PII in repo or form (Firebase web config is fine). Run secret scan.
 - [ ] Demo video ≤ 3:00, public on YouTube, English, shows the app running in Chrome.
 - [ ] Text description: how AI Logic is used, features, value proposition.

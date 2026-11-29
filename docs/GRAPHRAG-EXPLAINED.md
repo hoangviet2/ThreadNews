@@ -1,5 +1,7 @@
 # How GraphRAG works in ThreadNews
 
+> **2026-11-29:** the code now lives in `backend-py/app` (Python). Storage moved from Firestore to **PostgreSQL + pgvector** (tables `story`, `event`, `claim`, `entity`, `source`, `community`, `explainer`, `entity_edge`; schema in `dataconnect/schema/schema.gql`), the API from Cloud Functions to a **Compute Engine VM**, Cloud Scheduler to systemd timers, and Gemini is called through Vertex AI. The thresholds, prompts and claim-versioning rules below are unchanged. Of the known gaps in §6, all four are fixed.
+
 A walkthrough of what the code does today. The design spec is [`GRAPHRAG.md`](GRAPHRAG.md).
 Code: `backend/graphRAG/src` (logic), `backend/server/src/routes` (API), `frontend/shared/src` (client side).
 

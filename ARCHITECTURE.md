@@ -1,5 +1,22 @@
 # ARCHITECTURE.md — overview
 
+## Current deployment (2026-11-29)
+
+```mermaid
+flowchart LR
+  W[Website / side panel] -->|AI Logic, Nano first| N[Gemini Nano or cloud fallback]
+  W -->|ID token + App Check| A[FastAPI on a Compute Engine e2-micro, Caddy TLS]
+  W -->|read-only queries| S[SQL Connect]
+  A --> P[(Cloud SQL PostgreSQL + pgvector)]
+  S --> P
+  A -->|Vertex AI + Google Search| G[Gemini]
+```
+
+- API: `backend-py/` at `https://threadnewsapi.136-67-251-179.sslip.io`; jobs are systemd timers on the VM (`deploy/`).
+- Graph and user data: Postgres, schema in `dataconnect/schema/schema.gql`. Only the API writes.
+- The documents below describe the original design (Cloud Functions + Firestore); where they disagree, this section and `backend-py/README.md` win.
+
+
 This is the entry point to the architecture series. Each section links to a deeper doc in `docs/architecture/`.
 
 | # | Doc | Covers |
