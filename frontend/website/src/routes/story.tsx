@@ -109,7 +109,7 @@ export function StoryPage() {
   if (!story.data)
     return (
       <Container className="py-10">
-        <EmptyState icon={Network} action={<Link to="/">Check an article</Link>}>
+        <EmptyState icon={Network} action={<Link to="/app">Check an article</Link>}>
           We don't know this story yet.
         </EmptyState>
       </Container>

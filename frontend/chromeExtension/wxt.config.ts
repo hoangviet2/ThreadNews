@@ -23,7 +23,7 @@ export default defineConfig({
     short_name: "ThreadNews",
     description: "Checks if a news story has moved on since the article you're reading. On-device AI first.",
     ...(env.WXT_EXTENSION_KEY ? { key: env.WXT_EXTENSION_KEY } : {}),
-    permissions: ["sidePanel", "activeTab", "scripting", "storage", "alarms", "identity"],
+    permissions: ["sidePanel", "activeTab", "scripting", "storage", "identity"],
     // Asked at runtime with an explanation; everything works without it.
     optional_host_permissions: ["https://*/*", "http://*/*"],
     host_permissions: apiOrigin ? [apiOrigin] : [],

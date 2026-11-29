@@ -64,7 +64,8 @@ export function createFirebaseAuthAdapter<A>(d: FirebaseAuthDeps<A>): AuthAdapte
     subs.forEach((cb) => cb(user));
   };
 
-  d.onAuthStateChanged(d.auth, (u) => {
+  let started = false;
+  const listen = () => d.onAuthStateChanged(d.auth, (u) => {
     if (!u) {
       d.signInAnonymously(d.auth).catch(() => {
         // Anonymous provider disabled → keep the app usable as a local guest (API calls will 401 in live mode).
@@ -76,15 +77,23 @@ export function createFirebaseAuthAdapter<A>(d: FirebaseAuthDeps<A>): AuthAdapte
     user = toUser(u);
     emit();
   });
+  /** Anonymous sign-in starts with the first consumer, so the landing page signs nobody in. */
+  const start = () => {
+    if (started) return;
+    started = true;
+    listen();
+  };
 
   return {
     kind: "firebase",
     current: () => user,
     subscribe(cb) {
       subs.add(cb);
+      start();
       return () => void subs.delete(cb);
     },
     async signInWithGoogle() {
+      start();
       await d.signInWithGoogle();
       // Linking a guest keeps its uid, so onAuthStateChanged doesn't fire: publish the upgraded user ourselves.
       const u = d.currentUser();
@@ -99,6 +108,7 @@ export function createFirebaseAuthAdapter<A>(d: FirebaseAuthDeps<A>): AuthAdapte
     signInUnavailableReason: d.signInUnavailableReason ?? null,
     /** Waits for the first user (restored or anonymous) so calls made at page load aren't sent unauthenticated. */
     async getIdToken() {
+      start();
       await ready;
       return (await d.currentUser()?.getIdToken()) ?? null;
     },

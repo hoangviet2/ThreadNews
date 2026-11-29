@@ -25,7 +25,7 @@ export function FollowingPage() {
           Couldn't load the stories you follow.
         </ErrorState>
       ) : !follows.data?.length ? (
-        <EmptyState icon={Bell} action={<Link to="/">Check an article</Link>}>
+        <EmptyState icon={Bell} action={<Link to="/app">Check an article</Link>}>
           You're not following any stories yet. Follow one from a check result or an explainer.
         </EmptyState>
       ) : (

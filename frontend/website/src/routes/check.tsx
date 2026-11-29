@@ -61,7 +61,7 @@ export function CheckPage() {
   if (!job)
     return (
       <Container className="max-w-3xl! py-10">
-        <EmptyState icon={Search} action={<Link to="/" className={buttonClass("primary", "sm")}>Go to the home page</Link>}>
+        <EmptyState icon={Search} action={<Link to="/app" className={buttonClass("primary", "sm")}>Go to the home page</Link>}>
           Paste a news link or text, or type keywords, to check whether the story has moved on.
         </EmptyState>
       </Container>
@@ -86,7 +86,7 @@ export function CheckPage() {
         <ResultPage state={state} articleUrl={job.article.url} keywords={!!job.keywords} />
       ) : (
         <div className="max-w-3xl">
-          <CheckResultView state={state} layout="page" explainerHref={(id) => `/story/${id}`} onRetry={() => void run({ article: job.article, presetClaims: job.preset })} />
+          <CheckResultView state={state} layout="page" explainerHref={(id) => `/story/${id}`} followSlot={(id, url) => <FollowButton storyId={id} articleUrl={url} />} onRetry={() => void run({ article: job.article, presetClaims: job.preset })} />
         </div>
       )}
     </Container>

@@ -11,3 +11,4 @@ export * from "./ondevice";
 export * from "./ask";
 export * from "./states";
 export * from "./check-result";
+export * from "./follow-button";

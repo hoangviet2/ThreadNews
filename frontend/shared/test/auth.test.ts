@@ -30,10 +30,20 @@ test("linking a guest to Google publishes the member even though onAuthStateChan
     currentUser: () => current,
     signInWithGoogle: async () => void (current = { ...guest, isAnonymous: false, displayName: "Ada" }),
   } as never);
-  fire(guest);
   const seen: unknown[] = [];
   a.subscribe((u) => seen.push(u));
+  fire(guest);
+  seen.length = 0;
   await a.signInWithGoogle();
   expect(a.current()).toMatchObject({ uid: "u1", isAnonymous: false, displayName: "Ada" });
   expect(seen).toHaveLength(1);
+});
+
+test("no anonymous sign-in until something needs a user (the landing page)", () => {
+  let listening = 0;
+  const a = createFirebaseAuthAdapter({ auth: {}, onAuthStateChanged: () => void listening++, currentUser: () => null } as never);
+  expect(listening).toBe(0);
+  a.subscribe(() => {});
+  a.subscribe(() => {});
+  expect(listening).toBe(1);
 });

@@ -56,7 +56,7 @@ VITE_FIREBASE_API_KEY=AIzaSyAgWKxe2Yz-vYMa0Gz_IfB-k0N2OOhetGo
 VITE_FIREBASE_AUTH_DOMAIN=threadnews-4c8bd.firebaseapp.com
 VITE_FIREBASE_PROJECT_ID=threadnews-4c8bd
 VITE_FIREBASE_APP_ID=1:854758859427:web:3c3dfb3741c2655d765516
-VITE_RECAPTCHA_V3_SITE_KEY=            # after App Check setup (§5)
+VITE_RECAPTCHA_SITE_KEY=               # reCAPTCHA Enterprise site key (§5)
 VITE_API_BASE_URL=https://us-central1-threadnews-4c8bd.cloudfunctions.net/api
 VITE_USE_EMULATORS=false
 ```
@@ -131,8 +131,8 @@ Any response with `grounding` (check, explainer) must render **`grounding.search
 ## 5. App Check (required before judging)
 
 The backend currently accepts requests without App Check (`APP_CHECK_ENFORCE=false`) so the frontend can be wired first. To finish:
-1. **Website:** Firebase console → App Check → register the web app with **reCAPTCHA v3** (site key from the reCAPTCHA admin console; domains `threadnews-4c8bd.web.app`, `threadnews-4c8bd.firebaseapp.com`, `localhost`) → put the key in `VITE_RECAPTCHA_V3_SITE_KEY`.
-2. **Extension:** App Check → web app → **Manage debug tokens** → add one for the judge build → `WXT_APPCHECK_DEBUG_TOKEN` (never commit it; revoke after Dec 16).
+1. **Website:** a score-based **reCAPTCHA Enterprise** key for `threadnews-4c8bd.web.app` and `threadnews-4c8bd.firebaseapp.com` (no `localhost`; use a debug token locally), registered in Firebase console → App Check → `VITE_RECAPTCHA_SITE_KEY`.
+2. **Extension:** gets tokens through the website's `appcheck-bridge.html` (docs/EXTENSION.md → App Check). Debug token only as a fallback.
 3. Confirm requests carry `X-Firebase-AppCheck`, then turn enforcement on: set `APP_CHECK_ENFORCE=true` in `backend/server/scripts/build-functions.mjs` and run `pnpm deploy:api`. Also enforce App Check for Firestore and AI Logic in the console.
 
 ## 6. Reading Firestore directly (read-only)

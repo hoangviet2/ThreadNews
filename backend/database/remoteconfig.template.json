@@ -1,5 +1,11 @@
 {
   "parameters": {
+    "ai_limited_use_tokens": {
+      "defaultValue": {
+        "value": "false"
+      },
+      "valueType": "BOOLEAN"
+    },
     "model_fallback": {
       "defaultValue": {
         "value": "gemini-3.5-flash-lite"

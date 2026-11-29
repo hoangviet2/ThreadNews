@@ -8,6 +8,7 @@ import { CheckPage } from "./routes/check";
 import { ExplorePage } from "./routes/explore";
 import { FollowingPage } from "./routes/following";
 import { HomePage } from "./routes/home";
+import { LandingPage } from "./routes/landing";
 import { NotFoundPage } from "./routes/not-found";
 import { SettingsPage } from "./routes/settings";
 import { StoryPage } from "./routes/story";
@@ -27,7 +28,8 @@ function useInternalLinks() {
   };
 }
 
-function Layout() {
+/** `bare`: the landing page brings its own header and footer (and must not touch auth). */
+function Layout({ bare = false }: { bare?: boolean }) {
   useApplyTheme();
   const onClick = useInternalLinks();
   return (
@@ -37,24 +39,32 @@ function Layout() {
       </a>
       <DemoBanner />
       <OfflineBanner />
-      <SiteHeader />
-      <main id="main" className="flex-1">
+      {bare ? (
         <Outlet />
-      </main>
-      <SiteFooter />
+      ) : (
+        <>
+          <SiteHeader />
+          <main id="main" className="flex-1">
+            <Outlet />
+          </main>
+          <SiteFooter />
+        </>
+      )}
       <ScrollRestoration />
     </div>
   );
 }
 
 export const router = createBrowserRouter([
+  { element: <Layout bare />, children: [{ path: "/", element: <LandingPage /> }] },
   {
     element: <Layout />,
     children: [
-      { path: "/", element: <HomePage /> },
+      { path: "/app", element: <HomePage /> },
       { path: "/check", element: <CheckPage /> },
       { path: "/explore", element: <ExplorePage /> },
       { path: "/story/:storyId", element: <StoryPage /> },
+      { path: "/app/story/:storyId", element: <StoryPage /> }, // the extension links here
       {
         path: "/story/:storyId/graph",
         element: (
