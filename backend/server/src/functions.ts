@@ -11,7 +11,7 @@ import { app } from "./app";
 const secrets = [defineSecret("GEMINI_API_KEY"), defineSecret("CRON_SECRET")];
 const base = { region: "us-central1", memory: "512MiB", secrets } as const;
 
-export const api = onRequest({ ...base, timeoutSeconds: 60, invoker: "public", concurrency: 80 }, getRequestListener(app.fetch));
+export const api = onRequest({ ...base, timeoutSeconds: 90, invoker: "public", concurrency: 80 }, getRequestListener(app.fetch));
 
 /** Cloud Scheduler → the same /internal/cron/* routes, in-process (replaces the GitHub Actions cron). */
 const cron = (job: string, schedule: string) =>

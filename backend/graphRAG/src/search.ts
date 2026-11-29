@@ -141,7 +141,8 @@ export async function searchStories(db: Firestore, queryVec: number[], query: st
       return { storyId: d.id, title: d.get("title") as string, summary: (d.get("summary") as string) ?? "", status: d.get("status") as string, lastUpdatedAt: iso(d.get("lastUpdatedAt")) ?? "", score, kw, cos };
     })
     // ponytail: fixed cut-offs, tune with real queries (a Remote Config knob if they need changing in prod).
-    .filter((h) => h.kw > 0 || h.cos >= 0.62)
+    // gemini-embedding-2 scores unrelated same-domain queries ~0.60–0.66 ("ChatGPT" vs Nvidia stories), real matches ~0.69+.
+    .filter((h) => h.kw > 0 || h.cos >= 0.68)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
     .map(({ kw: _k, cos: _c, ...h }) => h);

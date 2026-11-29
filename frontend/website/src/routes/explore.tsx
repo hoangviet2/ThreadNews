@@ -1,8 +1,8 @@
 import { errorCopy, smartTime, useAuth, usePlatform } from "@threadnews/shared";
-import { buttonClass, EmptyState, ErrorState, Skeleton, StatusBadge } from "@threadnews/shared/ui";
+import { buttonClass, ErrorState, Skeleton, StatusBadge } from "@threadnews/shared/ui";
 import { useQuery } from "@tanstack/react-query";
-import { CloudOff, Search } from "lucide-react";
-import { Link, useSearchParams } from "react-router";
+import { CloudOff } from "lucide-react";
+import { Link, Navigate, useSearchParams } from "react-router";
 import { CheckInput } from "../components/check-input";
 import { Container, usePageTitle } from "../components/site-chrome";
 
@@ -25,6 +25,8 @@ export function ExplorePage() {
     retry: false,
   });
   const lookUp = `/check?k=${encodeURIComponent(q)}`;
+  // Nothing in the story map → go online straight away (grounded cloud check on the keywords).
+  if (res.isSuccess && res.data.length === 0) return <Navigate to={lookUp} replace />;
 
   return (
     <Container className="flex flex-col gap-8 pt-8 pb-16">
@@ -47,7 +49,7 @@ export function ExplorePage() {
         </ErrorState>
       ) : (
         <>
-          {res.data && res.data.length > 0 ? (
+          {res.data && (
             <section aria-label="Stories we know" className="flex flex-col gap-4">
               <span className="text-sm text-muted">
                 {res.data.length} {res.data.length === 1 ? "story" : "stories"} in the story map
@@ -65,12 +67,10 @@ export function ExplorePage() {
                 ))}
               </div>
             </section>
-          ) : (
-            <EmptyState icon={Search}>We don't have stories about “{q}” yet.</EmptyState>
           )}
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-primary-soft p-6">
             <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-1">
-              <span className="text-lg font-bold">{res.data?.length ? "Not the story you're after?" : "Look it up now"}</span>
+              <span className="text-lg font-bold">Not the story you're after?</span>
               <span className="text-sm text-fg-2">We'll search for the latest reports on “{q}” and add the story to the map. Uses one of today's cloud checks.</span>
             </div>
             <Link to={lookUp} className={buttonClass("primary", "lg")}>

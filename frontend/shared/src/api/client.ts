@@ -52,7 +52,7 @@ export function createHttpApi(o: HttpApiOptions): ThreadNewsApi {
 
   async function call<T>(schema: z.ZodType<T>, method: string, path: string, body?: unknown): Promise<ApiResult<T>> {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), o.timeoutMs ?? 30_000);
+    const timer = setTimeout(() => ctrl.abort(), o.timeoutMs ?? 60_000); // grounded explainer can take ~45s
     try {
       const [idToken, appCheck] = await Promise.all([o.getIdToken(), o.getAppCheckToken()]);
       const headers: Record<string, string> = { "Content-Type": "application/json" };

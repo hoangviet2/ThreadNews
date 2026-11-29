@@ -84,7 +84,15 @@ export function createFirebaseAuthAdapter<A>(d: FirebaseAuthDeps<A>): AuthAdapte
       subs.add(cb);
       return () => void subs.delete(cb);
     },
-    signInWithGoogle: d.signInWithGoogle,
+    async signInWithGoogle() {
+      await d.signInWithGoogle();
+      // Linking a guest keeps its uid, so onAuthStateChanged doesn't fire: publish the upgraded user ourselves.
+      const u = d.currentUser();
+      if (u) {
+        user = toUser(u);
+        emit();
+      }
+    },
     async signOut() {
       await d.signOut(d.auth); // onAuthStateChanged → anonymous again
     },
