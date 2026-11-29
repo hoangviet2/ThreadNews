@@ -17,3 +17,23 @@ test("getIdToken waits for the first user instead of returning null at startup",
   fire({ uid: "u1", isAnonymous: true, displayName: null, email: null, photoURL: null, ...current });
   expect(await token).toBe("tok");
 });
+
+test("linking a guest to Google publishes the member even though onAuthStateChanged stays silent", async () => {
+  let fire: (u: unknown) => void = () => {};
+  const guest = { uid: "u1", isAnonymous: true, displayName: null as string | null, email: null, photoURL: null, getIdToken: async () => "t" };
+  let current = guest;
+  const a = createFirebaseAuthAdapter({
+    auth: {},
+    onAuthStateChanged: (_a: unknown, cb: (u: unknown) => void) => void (fire = cb),
+    signInAnonymously: async () => {},
+    signOut: async () => {},
+    currentUser: () => current,
+    signInWithGoogle: async () => void (current = { ...guest, isAnonymous: false, displayName: "Ada" }),
+  } as never);
+  fire(guest);
+  const seen: unknown[] = [];
+  a.subscribe((u) => seen.push(u));
+  await a.signInWithGoogle();
+  expect(a.current()).toMatchObject({ uid: "u1", isAnonymous: false, displayName: "Ada" });
+  expect(seen).toHaveLength(1);
+});
