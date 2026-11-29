@@ -45,5 +45,6 @@ service cloud.firestore {
     match /kg_communities/{id}  { allow read: if signedIn(); allow write: if false; }
     match /kg_explainers/{id}   { allow read: if signedIn(); allow write: if false; }
     match /kg_meta/{id}         { allow read, write: if false; }
+    match /kg_history/{id}      { allow read, write: if false; } // API cache only
   }
 }

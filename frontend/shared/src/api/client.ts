@@ -10,6 +10,7 @@ import {
   ErrorCode,
   Explainer,
   FollowsResponse,
+  HistoryResponse,
   Me,
   RetrieveResponse,
   SearchResponse,
@@ -27,6 +28,7 @@ export type ThreadNewsApi = {
   retrieve(req: RetrieveRequest): Promise<ApiResult<RetrieveResponse>>;
   search(query: string): Promise<ApiResult<SearchResponse>>;
   check(req: CheckRequest): Promise<ApiResult<CheckResponse>>;
+  history(query: string): Promise<ApiResult<HistoryResponse>>;
   getExplainer(storyId: string): Promise<ApiResult<Explainer>>;
   generateExplainer(storyId: string): Promise<ApiResult<Explainer>>;
   ask(req: AskRequest): Promise<ApiResult<AskResponse>>;
@@ -87,6 +89,7 @@ export function createHttpApi(o: HttpApiOptions): ThreadNewsApi {
     retrieve: (req) => call(RetrieveResponse, "POST", "/v1/graph/retrieve", req),
     search: (query) => call(SearchResponse, "POST", "/v1/graph/search", { query }),
     check: (req) => call(CheckResponse, "POST", "/v1/check", req),
+    history: (query) => call(HistoryResponse, "POST", "/v1/history", { query }),
     getExplainer: (id) => call(Explainer, "GET", `/v1/explainer/${encodeURIComponent(id)}`),
     generateExplainer: (id) => call(Explainer, "POST", "/v1/explainer", { storyId: id }),
     ask: (req: AskRequest) => call(AskResponse, "POST", "/v1/ask", req),

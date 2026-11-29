@@ -1,6 +1,6 @@
 /** Public OpenAPI 3.1 from the shared Zod schemas (docs/API.md). Internal routes are left out on purpose. */
 import { z } from "zod";
-import { ApiErrorBody, AskRequest, AskResponse, CheckRequest, CheckResponse, Explainer, FollowsResponse, Me, RetrieveRequest, RetrieveResponse, SearchRequest, SearchResponse } from "@threadnews/shared/schemas";
+import { ApiErrorBody, AskRequest, AskResponse, CheckRequest, CheckResponse, Explainer, FollowsResponse, HistoryRequest, HistoryResponse, Me, RetrieveRequest, RetrieveResponse, SearchRequest, SearchResponse } from "@threadnews/shared/schemas";
 
 const Health = z.object({ ok: z.boolean(), version: z.string(), time: z.string() });
 const StoryId = z.object({ storyId: z.string() });
@@ -13,6 +13,7 @@ const ROUTES: Route[] = [
   ["post", "/v1/graph/retrieve", "GraphRAG retrieval (quota: retrieve)", RetrieveRequest, RetrieveResponse],
   ["post", "/v1/graph/search", "Explore stories by keywords (quota: retrieve)", SearchRequest, SearchResponse],
   ["post", "/v1/check", "Cloud check with Google Search (quota: check; cache hits free)", CheckRequest, CheckResponse],
+  ["post", "/v1/history", "Explore a past event: summary, timeline, sources per moment (quota: check; cached results free)", HistoryRequest, HistoryResponse],
   ["get", "/v1/explainer/{storyId}", "Cached explainer (any tier)", null, Explainer],
   ["post", "/v1/explainer", "Generate explainer (members, quota: explainer)", StoryId, Explainer],
   ["post", "/v1/ask", "Ask about a story (members, quota: ask)", AskRequest, AskResponse],

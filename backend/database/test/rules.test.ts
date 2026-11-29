@@ -59,5 +59,6 @@ describe("knowledge graph", () => {
     await assertFails(getDoc(doc(anon(), "kg_stories/s1")));
     await assertFails(setDoc(doc(alice(), "kg_claims/c1"), { value: "x" }));
     await assertFails(getDoc(doc(alice(), "kg_meta/state")));
+    await assertFails(getDoc(doc(alice(), "kg_history/h1")));
   });
 });

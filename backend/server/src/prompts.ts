@@ -74,6 +74,53 @@ Do not add facts that are not in the notes.
 <source_list>${sourceList(p.found)}</source_list>`,
 };
 
+/** History explore: a past event, so no "still current" judgement — only what happened, when, and who reported it. */
+export const HistoryOutput = z.object({
+  found: z.boolean(),
+  title: z.string().max(120),
+  tldr: z.string().max(400),
+  who: z.string().max(200),
+  what: z.string().max(240),
+  when: z.string().max(120),
+  where: z.string().max(120),
+  why: z.string().max(240),
+  start: z.string().max(10),
+  end: z.string().max(10),
+  events: z
+    .array(z.object({ date: z.string().max(10), headline: z.string().max(160), detail: z.string().max(400), sources: z.array(z.number()).max(4) }))
+    .max(12),
+});
+export type HistoryOutput = z.infer<typeof HistoryOutput>;
+
+export const HISTORY_RESEARCH_V1 = {
+  version: "HISTORY_RESEARCH_V1",
+  build: (p: { query: string }) =>
+    `A reader wants to understand a news event or story that has already happened. ${DATA}
+<query>${p.query}</query>
+Identify the event the query most likely refers to and research it. Report, as short bullet points:
+1. One-paragraph summary: who was involved, what happened, when, where, and why it mattered.
+2. The period it covers: the start date (first report or triggering event) and the end date (resolution or last major development).
+3. A dated timeline of 4–12 key moments, oldest first. For each: the date (as precise as the sources allow), what happened, and which outlet reported it.
+Prefer reporting published at the time of each moment, plus reputable retrospectives. Only include facts supported by search results.
+If the query matches no real news event, say so clearly.
+Neutral tone, no opinions. Mark anything sources disagree on as "disputed".
+${SEARCH_BUDGET}`,
+};
+
+export const STRUCTURE_HISTORY_V1 = {
+  version: "STRUCTURE_HISTORY_V1",
+  build: (p: { notes: string; found: { url: string; title: string }[] }) =>
+    `Convert the research notes about a past news event into JSON matching the schema. ${DATA}
+- found: false if the notes say no matching news event was found; then leave the other fields empty.
+- title: the event's name, 10 words max. tldr: two neutral sentences, 50 words max. who/what/when/where/why: one short line each.
+- start / end: ISO dates (YYYY-MM-DD, or YYYY-MM / YYYY when the day is unknown).
+- events: oldest first, 4–12 items. date as above; headline ≤ 15 words; detail ≤ 2 sentences.
+  sources = indices from the source list that report that moment (best first, max 4; empty if none fit).
+Do not invent dates, numbers or sources not present in the notes or the source list. Never call anything true or false.
+<notes>${p.notes}</notes>
+<source_list>${sourceList(p.found)}</source_list>`,
+};
+
 export const GLOBAL_MAP_V1 = {
   version: "GLOBAL_MAP_V1",
   build: (p: { summary: string; question: string }) =>

@@ -68,3 +68,24 @@ export const nextUtcMidnight = (now = new Date()) =>
   new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1)).toISOString();
 
 export const utcDay = (now = new Date()) => now.toISOString().slice(0, 10);
+
+/** Past-event dates with the year, as precise as given: "1969", "Jul 1969", "Jul 20, 1969". */
+export function formatHistoryDate(iso?: string): string {
+  if (!iso) return "";
+  const m = /^(-?\d{1,4})(?:-(\d{2}))?(?:-(\d{2}))?/.exec(iso);
+  if (!m) return iso;
+  const [, y, mo, d] = m;
+  if (!mo) return y!;
+  const date = new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d ?? 1), 12));
+  if (Number.isNaN(date.getTime())) return iso;
+  date.setUTCFullYear(Number(y)); // years < 100 would otherwise map to 19xx
+  return date.toLocaleDateString(undefined, d ? { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" } : { year: "numeric", month: "short", timeZone: "UTC" });
+}
+
+/** "Jul 16 – Jul 24, 1969" style period label; one side missing → the other alone. */
+export function formatPeriod(start?: string, end?: string): string {
+  const a = formatHistoryDate(start);
+  const b = formatHistoryDate(end);
+  if (!a || !b || a === b) return a || b;
+  return `${a} – ${b}`;
+}

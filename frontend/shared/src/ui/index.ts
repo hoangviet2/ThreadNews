@@ -6,6 +6,7 @@ export * from "./change-card";
 export * from "./source-list";
 export * from "./summary";
 export * from "./timeline";
+export * from "./history-timeline";
 export * from "./account";
 export * from "./ondevice";
 export * from "./ask";

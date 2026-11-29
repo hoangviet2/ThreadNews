@@ -89,6 +89,34 @@ export const CheckResponse = z.object({
 });
 export type CheckResponse = z.infer<typeof CheckResponse>;
 
+/** POST /v1/history — a past event: summary, dated timeline, sources per event. No status: it already happened. */
+export const HistoryRequest = z.object({ query: z.string().trim().min(2).max(200) });
+export type HistoryRequest = z.infer<typeof HistoryRequest>;
+
+export const HistoryEvent = z.object({
+  /** ISO date, as precise as known: YYYY-MM-DD, YYYY-MM or YYYY. */
+  date: z.string(),
+  headline: z.string(),
+  detail: z.string(),
+  sources: z.array(Source),
+});
+export type HistoryEvent = z.infer<typeof HistoryEvent>;
+
+export const HistoryResponse = z.object({
+  query: z.string(),
+  title: z.string(),
+  /** TL;DR line, then "Who: …" / "What: …" / … lines (same shape as the on-device summary). */
+  summary: z.string(),
+  period: z.object({ start: z.string(), end: z.string() }),
+  events: z.array(HistoryEvent),
+  sources: z.array(Source),
+  grounding: Grounding.nullable(),
+  cached: z.boolean(),
+  generatedAt: z.string(),
+  usage: Usage.optional(),
+});
+export type HistoryResponse = z.infer<typeof HistoryResponse>;
+
 export const ExplainerSection = z.discriminatedUnion("id", [
   z.object({ id: z.literal("what_changed"), title: z.string(), body: z.string(), citations: z.array(z.number()) }),
   z.object({ id: z.literal("background"), title: z.string(), body: z.string(), citations: z.array(z.number()) }),

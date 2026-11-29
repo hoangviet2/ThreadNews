@@ -53,6 +53,9 @@ export function SiteHeader() {
               <Search size={20} aria-hidden />
             </button>
           )}
+          <NavLink to="/history" className={navCls}>
+            History
+          </NavLink>
           {tier === "guest" ? (
             <>
               {q && !onHome && <span className="tnum text-[13px] text-muted">{`${q.left} ${q.left === 1 ? "check" : "checks"} left`}</span>}
