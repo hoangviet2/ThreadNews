@@ -1,5 +1,5 @@
 /**
- * Website wiring: Firebase (Auth, App Check with reCAPTCHA v3, Firestore, Remote Config, AI Logic)
+ * Website wiring: Firebase (Auth, App Check with reCAPTCHA Enterprise, Firestore, Remote Config, AI Logic)
  * when configured, otherwise demo mode (local guest, in-browser API, sample stories).
  */
 import {
@@ -20,7 +20,7 @@ import {
   type RemoteConfigValues,
 } from "@threadnews/shared";
 import { initializeApp } from "firebase/app";
-import { getToken, initializeAppCheck, ReCaptchaEnterpriseProvider, ReCaptchaV3Provider, type AppCheck } from "firebase/app-check";
+import { getToken, initializeAppCheck, ReCaptchaEnterpriseProvider, type AppCheck } from "firebase/app-check";
 import {
   connectAuthEmulator,
   getAuth,
@@ -62,11 +62,8 @@ function build(): Platform {
   let appCheck: AppCheck | null = null;
   // Local dev only: a debug token registered in App Check (VITE_APPCHECK_DEBUG_TOKEN), else Firebase prints a new one to register.
   if (env.DEV) globalThis.FIREBASE_APPCHECK_DEBUG_TOKEN = env.VITE_APPCHECK_DEBUG_TOKEN || true;
-  // App Check provider: reCAPTCHA Enterprise (the key registered in the console) or classic v3.
-  const enterpriseKey = env.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY;
-  if (enterpriseKey || env.VITE_RECAPTCHA_V3_SITE_KEY) {
-    const provider = enterpriseKey ? new ReCaptchaEnterpriseProvider(enterpriseKey) : new ReCaptchaV3Provider(env.VITE_RECAPTCHA_V3_SITE_KEY!);
-    appCheck = initializeAppCheck(app, { provider, isTokenAutoRefreshEnabled: true });
+  if (env.VITE_RECAPTCHA_SITE_KEY) {
+    appCheck = initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(env.VITE_RECAPTCHA_SITE_KEY), isTokenAutoRefreshEnabled: true });
   }
 
   const fbAuth = getAuth(app);
@@ -123,7 +120,7 @@ function build(): Platform {
           getAppCheckToken: async () => (appCheck ? (await getToken(appCheck)).token : null),
         })
       : createDemoApi({ getUser, store }),
-    ai: createAiJobs(createFirebaseAiEngine(app, { cloudModel: () => config.model_fallback })),
+    ai: createAiJobs(createFirebaseAiEngine(app, { cloudModel: () => config.model_fallback, limitedUseTokens: () => config.ai_limited_use_tokens })),
     auth,
     stories: live ? createFirestoreStorySource(getDb) : demoStorySource,
     saveCheck: live ? createCheckWriter(getDb, () => auth.current()) : undefined,

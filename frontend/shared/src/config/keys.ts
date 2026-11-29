@@ -5,6 +5,8 @@ export const RC_DEFAULTS = {
   enable_global_search: true,
   enable_graph_view: true,
   maintenance_mode: false,
+  // Only needed if App Check replay protection is turned on (adds latency).
+  ai_limited_use_tokens: false,
 } as const;
 
 export type RcKey = keyof typeof RC_DEFAULTS;
