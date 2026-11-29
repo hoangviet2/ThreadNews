@@ -1,5 +1,5 @@
 import { BRAND, useAuth, useMe, usePlatform } from "@threadnews/shared";
-import { AccountChip, Button, checksLeft, QuotaMeter, Wordmark } from "@threadnews/shared/ui";
+import { AccountChip, checksLeft, QuotaMeter, Wordmark } from "@threadnews/shared/ui";
 import { Info, Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
@@ -26,7 +26,7 @@ const navCls = ({ isActive }: { isActive: boolean }) => `rounded px-0.5 no-under
 
 /** Design: header with a search toggle that opens "Check another article" (link, text or keywords). */
 export function SiteHeader() {
-  const { tier, signIn, unavailableReason, kind } = useAuth();
+  const { tier } = useAuth();
   const me = useMe();
   const q = checksLeft(me.data);
   const { pathname } = useLocation();
@@ -56,12 +56,6 @@ export function SiteHeader() {
           {tier === "guest" ? (
             <>
               {q && !onHome && <span className="tnum text-[13px] text-muted">{`${q.left} ${q.left === 1 ? "check" : "checks"} left`}</span>}
-              <Button variant="secondary" className="h-10 px-[18px]" loading={signIn.isPending} disabled={!!unavailableReason} onClick={() => signIn.mutate()}>
-                {kind === "demo" ? "Sign in (demo)" : "Sign in"}
-              </Button>
-              <Button className="h-10 px-[18px]" disabled={!!unavailableReason || signIn.isPending} onClick={() => signIn.mutate()}>
-                Sign up
-              </Button>
             </>
           ) : (
             <>

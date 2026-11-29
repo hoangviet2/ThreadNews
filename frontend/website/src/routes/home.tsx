@@ -1,5 +1,5 @@
 import { BRAND, demoStories, smartTime, useAuth, useFollow, useFollows, usePlatform, useRecentStories, type FollowItem } from "@threadnews/shared";
-import { buttonClass, Pill, Skeleton, STATUS, StatusBadge } from "@threadnews/shared/ui";
+import { Button, buttonClass, Pill, Skeleton, STATUS, StatusBadge } from "@threadnews/shared/ui";
 import { ArrowRight, History, Search, Sparkles, Zap } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -32,11 +32,9 @@ function Landing() {
               still true?
             </h1>
             <p className="m-0 max-w-[52ch] text-lg leading-[1.55] text-fg-2">
-              Paste a news link or text, or search by keywords. {BRAND.name} checks whether the story has moved on since it was published — and shows exactly what changed.
+              Sign in, then paste a news link or text, or search by keywords. {BRAND.name} checks whether the story has moved on since it was published — and shows exactly what changed.
             </p>
-            <div className="max-w-[560px]">
-              <CheckInput id="q" label="Link, text or keywords" />
-            </div>
+            <AuthButtons />
             <Examples />
           </div>
           <ThreadCard />
@@ -74,6 +72,28 @@ function Landing() {
         </Container>
       </section>
     </>
+  );
+}
+
+function AuthButtons() {
+  const { signIn, unavailableReason, kind } = useAuth();
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap gap-3">
+        <Button size="lg" disabled={!!unavailableReason || signIn.isPending} onClick={() => signIn.mutate()}>
+          Sign up
+        </Button>
+        <Button variant="secondary" size="lg" loading={signIn.isPending} disabled={!!unavailableReason} onClick={() => signIn.mutate()}>
+          {kind === "demo" ? "Sign in (demo)" : "Sign in"}
+        </Button>
+      </div>
+      {signIn.isError && (
+        <span role="alert" className="text-[13px] text-disputed">
+          Couldn't sign in. Try again.
+        </span>
+      )}
+      {unavailableReason && <span className="text-xs text-muted">{unavailableReason}</span>}
+    </div>
   );
 }
 

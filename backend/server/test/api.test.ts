@@ -102,7 +102,7 @@ describe("guards", () => {
     expect(await (await call("/v1/me", "member:b")).json()).toMatchObject({ tier: "member", limits: { check: 50 } });
   });
   it("guest → 403 tier_required on member features", async () => {
-    const r = await call("/v1/explainer", "guest:a", { body: { storyId: "s1" } });
+    const r = await call("/v1/ask", "guest:a", { body: { storyId: "s1", question: "why?", mode: "auto" } });
     expect([r.status, await err(r)]).toMatchObject([403, { code: "tier_required", details: { upgrade: true } }]);
   });
   it("bad body → 400 invalid_argument", async () => expect((await call("/v1/check", "guest:a", { body: { headline: 1 } })).status).toBe(400));

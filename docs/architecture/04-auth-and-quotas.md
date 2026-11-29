@@ -50,7 +50,7 @@ Custom claim `plan: "pro"` is reserved for later (not implemented).
 | Graph retrieve | `POST /v1/graph/retrieve` | 20 | 200 |
 | Cloud check (Google Search) | `POST /v1/check` | **3** | **50** |
 | Read cached explainer | `GET /v1/explainer/:storyId` | ✓ (no quota) | ✓ |
-| Generate explainer | `POST /v1/explainer` | ✗ | 20 |
+| Generate explainer (automatic on story pages) | `POST /v1/explainer` | 5 | 20 |
 | Ask (cloud / global) | `POST /v1/ask` | ✗ | 30 |
 | Follow / unfollow | `POST/DELETE /v1/follows` | ✗ | ✓ (max 50 followed) |
 
@@ -58,7 +58,7 @@ Plus a **global daily AI budget** (`global_daily_ai_budget`, default 1,000 cloud
 
 Remote Config JSON values:
 ```json
-limits_guest  = {"retrieve":20,"check":3,"explainer":0,"ask":0,"follows":0}
+limits_guest  = {"retrieve":20,"check":3,"explainer":5,"ask":0,"follows":0}
 limits_member = {"retrieve":200,"check":50,"explainer":20,"ask":30,"follows":50}
 ```
 
@@ -91,7 +91,7 @@ await db.runTransaction(async (tx) => {
 ## Client UX
 
 - `GET /v1/me` on start → `{ uid, tier, limits, usage }` → `QuotaMeter`.
-- Guest hits a member feature → inline `UpgradePrompt` ("Sign in with Google to generate explainers — free").
+- Guest hits a member feature → inline `UpgradePrompt` ("Sign in with Google to ask about the bigger picture — free").
 - Quota exceeded → guest: UpgradePrompt; member: "Back tomorrow (resets 4 PM your time)".
 - Budget exhausted → "High demand — on-device features still work".
 

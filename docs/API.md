@@ -62,7 +62,7 @@ Who am I, my tier, limits and today's usage.
 ```json
 200 {
   "uid": "abc", "tier": "guest",
-  "limits": { "retrieve": 20, "check": 3, "explainer": 0, "ask": 0, "follows": 0 },
+  "limits": { "retrieve": 20, "check": 3, "explainer": 5, "ask": 0, "follows": 0 },
   "usage":  { "retrieve": 4, "check": 1, "explainer": 0, "ask": 0 },
   "resetAt": "2026-11-25T00:00:00Z",
   "features": { "globalSearch": true, "graphView": true }
@@ -128,7 +128,7 @@ Cloud check with Google Search grounding + GraphRAG context. Ingests results int
 Cache rule: if the story's `lastCheckedAt` is within `graph_freshness_hours`, return the stored result (`cached: true`, no quota).
 
 ### `GET /v1/explainer/:storyId` — no quota, any tier
-`200` explainer · `404 not_generated { "canGenerate": true|false }`
+`200` explainer · `404 not_generated { "canGenerate": true }` — the story page then calls `POST /v1/explainer` right away (no button).
 ```json
 { "storyId": "01JD…", "generatedAt": "…", "basedOnEventId": "e7", "stale": false,
   "sections": [
@@ -141,7 +141,7 @@ Cache rule: if the story's `lastCheckedAt` is within `graph_freshness_hours`, re
 ```
 Timeline is **not** in the explainer — clients read it directly from `kg_events`.
 
-### `POST /v1/explainer` — members, quota: `explainer`
+### `POST /v1/explainer` — any tier, quota: `explainer` (guest 5 / member 20 a day; cached explainers free)
 `{ "storyId": "01JD…" }` → same body as GET. Regenerates only if `stale` (new events since `basedOnEventId`), otherwise returns the cached one free.
 
 ### `POST /v1/ask` — members, quota: `ask`

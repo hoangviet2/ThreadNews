@@ -26,7 +26,7 @@
     },
     "limits_guest": {
       "defaultValue": {
-        "value": "{\"retrieve\":20,\"check\":3,\"explainer\":0,\"ask\":0,\"follows\":0}"
+        "value": "{\"retrieve\":20,\"check\":3,\"explainer\":5,\"ask\":0,\"follows\":0}"
       },
       "valueType": "JSON"
     },

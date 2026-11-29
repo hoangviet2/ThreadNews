@@ -30,12 +30,12 @@ export const story = new Hono<AppEnv>()
   .get("/explainer/:storyId", async (c) => {
     const id = c.req.param("storyId");
     const [ex, latest] = await Promise.all([db().doc(`kg_explainers/${id}`).get(), latestEventId(id)]);
-    if (!ex.exists) throw new ApiError("not_generated", { canGenerate: c.get("tier") === "member" });
+    if (!ex.exists) throw new ApiError("not_generated", { canGenerate: true });
     return c.json(toExplainer(ex, latest));
   })
 
+  // Any tier: clients generate the explainer as soon as a story page opens. Cached per story; quota only on a fresh one.
   .post("/explainer", async (c) => {
-    requireMember(c);
     const { storyId } = await body(c, z.object({ storyId: z.string().min(1).max(128) }));
     const [s, ex, latest] = await Promise.all([db().doc(`kg_stories/${storyId}`).get(), db().doc(`kg_explainers/${storyId}`).get(), latestEventId(storyId)]);
     if (!s.exists) throw new ApiError("not_found");

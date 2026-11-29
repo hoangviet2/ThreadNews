@@ -38,17 +38,16 @@ describe("parseSummary", () => {
 });
 
 describe("demo API tiers", () => {
-  it("guests can't generate explainers or ask globally; members can", async () => {
+  it("any tier generates explainers (guest quota 5); guests can't ask globally; members can", async () => {
     let tier: "guest" | "member" = "guest";
     const api = createDemoApi({ getUser: () => ({ uid: "u", tier }), store: memoryStore(), latencyMs: 0 });
     const g = await api.getExplainer("riverton-library");
-    expect(!g.ok && g.error).toMatchObject({ code: "not_generated", details: { canGenerate: false } });
-    expect((await api.generateExplainer("riverton-library")).ok).toBe(false);
+    expect(!g.ok && g.error).toMatchObject({ code: "not_generated", details: { canGenerate: true } });
+    const gen = await api.generateExplainer("riverton-library");
+    expect(gen.ok && gen.data.usage).toMatchObject({ feature: "explainer", used: 1, limit: 5 });
+    expect((await api.getExplainer("riverton-library")).ok).toBe(true);
     expect((await api.ask({ storyId: "harbor-bridge", question: "Why?", mode: "global" })).ok).toBe(false);
     tier = "member";
-    const gen = await api.generateExplainer("riverton-library");
-    expect(gen.ok && gen.data.usage).toMatchObject({ feature: "explainer", used: 1, limit: 20 });
-    expect((await api.getExplainer("riverton-library")).ok).toBe(true);
     expect((await api.follow({ storyId: "harbor-bridge", articleUrl: "x" })).ok).toBe(true);
     const dup = await api.follow({ storyId: "harbor-bridge", articleUrl: "x" });
     expect(!dup.ok && dup.error.code).toBe("conflict");

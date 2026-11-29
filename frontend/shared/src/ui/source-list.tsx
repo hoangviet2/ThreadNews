@@ -11,6 +11,16 @@ export function mergeSources(sources: Source[], grounding: Grounding | null): So
   return out;
 }
 
+/** Oldest first, like the timeline; undated sources keep their order at the end. Stable, so callers can pre-sort and keep indices. */
+export function byTimeline(sources: Source[]): Source[] {
+  const t = (s: Source) => (s.publishedAt ? new Date(s.publishedAt).getTime() : NaN);
+  return [...sources].sort((a, b) => {
+    const [x, y] = [t(a), t(b)];
+    if (Number.isNaN(x) || Number.isNaN(y)) return Number.isNaN(x) ? (Number.isNaN(y) ? 0 : 1) : -1;
+    return x - y;
+  });
+}
+
 /**
  * Google Search suggestions, rendered as-is in a sandboxed iframe: no scripts, popups allowed so
  * links open (CLAUDE.md hard rule 6, docs/architecture/06-security-privacy.md). Never behind a toggle.
@@ -29,7 +39,7 @@ export function SearchSuggestions({ html, bordered = true }: { html: string; bor
  * `variant="rail"` is the numbered list used beside explainers (citation chips link to #source-N).
  */
 export function SourceList({ sources, grounding, initial = 3, variant = "compact" }: { sources: Source[]; grounding: Grounding | null; initial?: number; variant?: "compact" | "rail" }) {
-  const all = mergeSources(sources, grounding);
+  const all = byTimeline(mergeSources(sources, grounding));
   const [expanded, setExpanded] = useState(false);
   const shown = variant === "rail" || expanded ? all : all.slice(0, initial);
   const html = grounding?.searchEntryPointHtml;

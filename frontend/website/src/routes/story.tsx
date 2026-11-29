@@ -13,11 +13,12 @@ import {
 } from "@threadnews/shared";
 import {
   AskBox,
-  Button,
+  byTimeline,
   ChangeCard,
   EmptyState,
   ErrorState,
   FollowButton,
+  Button,
   MEMBER_BENEFITS,
   Pill,
   Skeleton,
@@ -27,15 +28,17 @@ import {
   UpgradePrompt,
 } from "@threadnews/shared/ui";
 import { CloudOff, Network, Share2 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { Container, usePageTitle } from "../components/site-chrome";
 
-function Cites({ ids }: { ids: number[] }) {
-  if (!ids.length) return null;
+/** `ids` are explainer citations (grounding-chunk order); `at` maps one to its position in the timeline-sorted rail. */
+function Cites({ ids, at }: { ids: number[]; at: (i: number) => number }) {
+  const shown = ids.map(at).filter((i) => i >= 0);
+  if (!shown.length) return null;
   return (
     <>
-      {ids.map((i) => (
+      {shown.map((i) => (
         <a key={i} href={`#source-${i}`} className="tnum ml-1 text-[0.85em] no-underline hover:underline" aria-label={`Source ${i + 1}`}>
           [{i + 1}]
         </a>
@@ -73,6 +76,16 @@ export function StoryPage() {
   const [shared, setShared] = useState<string | null>(null);
   usePageTitle(story.data?.story.title ?? "Story");
 
+  // No explainer yet → write it right away (any tier, any status); the reader never has to ask for it.
+  const notGenerated = explainer.error?.code === "not_generated";
+  const { generate } = explainer;
+  const asked = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!notGenerated || asked.current === storyId) return;
+    asked.current = storyId; // once per story, also under StrictMode's double effects
+    generate.mutate();
+  }, [notGenerated, storyId, generate]);
+
   if (story.isLoading || (!story.data && story.fetchStatus === "fetching"))
     return (
       <Container className="flex flex-col gap-4 py-10" >
@@ -107,11 +120,11 @@ export function StoryPage() {
   const changes = storyChanges(b);
   const you = articleUrl ? b.sources.find((s) => s.url === articleUrl) : undefined;
 
-  // Rail order: grounding chunks first so explainer citation indices line up, then graph sources.
-  const rail: Source[] = [];
-  for (const c of e?.grounding?.chunks ?? []) rail.push({ url: c.uri, publisher: c.title, ...(b.sources.find((s) => s.url === c.uri) ?? {}) });
-  for (const s of b.sources) if (!rail.some((r) => r.url === s.url)) rail.push(s);
+  // Rail: grounding chunks (explainer citation order) + graph sources, then sorted like the timeline, oldest first.
+  const chunks: Source[] = (e?.grounding?.chunks ?? []).map((c) => ({ url: c.uri, publisher: c.title, ...(b.sources.find((s) => s.url === c.uri) ?? {}) }));
+  const rail = byTimeline([...chunks, ...b.sources.filter((s) => !chunks.some((c) => c.url === s.url))]);
   const railIndex = (url?: string) => (url ? rail.findIndex((r) => r.url === url) : -1);
+  const cite = (i: number) => railIndex(chunks[i]?.url);
 
   const share = async () => {
     const url = `${location.origin}/story/${b.story.id}`;
@@ -132,7 +145,8 @@ export function StoryPage() {
   const glossary = section(e, "glossary");
   const whatChanged = section(e, "what_changed");
   const disputedFromGraph = b.claims.filter((c) => c.status === "disputed");
-  const notGenerated = explainer.error?.code === "not_generated";
+  const current = b.story.status === "current";
+  const generating = notGenerated && !generate.isError;
 
   return (
     <Container className="flex flex-col gap-7 pt-8 pb-16">
@@ -169,6 +183,7 @@ export function StoryPage() {
 
       <div className="flex flex-wrap items-start gap-10">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-10">
+          {!current && (
           <Section title={you ? "What changed since your article" : "What changed"}>
             {changes.length ? (
               <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-3">
@@ -182,13 +197,19 @@ export function StoryPage() {
             {whatChanged && (
               <Body>
                 {whatChanged.body}
-                <Cites ids={whatChanged.citations} />
+                <Cites ids={whatChanged.citations} at={cite} />
               </Body>
             )}
           </Section>
+          )}
 
-          {explainer.isLoading && (
+          {(explainer.isLoading || generating) && (
             <div className="flex flex-col gap-3" aria-busy>
+              {generating && (
+                <span role="status" className="text-sm text-muted">
+                  Writing the explainer for this story…
+                </span>
+              )}
               <Skeleton className="h-6 w-48" />
               <Skeleton className="h-4 w-full" />
               <Skeleton className="h-4 w-5/6" />
@@ -196,16 +217,19 @@ export function StoryPage() {
           )}
 
           {notGenerated &&
-            (tier === "guest" ? (
-              <UpgradePrompt title="Sign in to read the full explainer — background, the bigger picture and what's disputed" benefits={MEMBER_BENEFITS} />
+            generate.isError &&
+            (generate.error.code === "quota_exceeded" && tier === "guest" ? (
+              <UpgradePrompt title="Sign in to keep reading full explainers — background, the bigger picture and what's disputed" benefits={MEMBER_BENEFITS} />
             ) : (
-              <div className="flex flex-col gap-3 rounded-xl border border-line p-5">
-                <span className="text-base font-bold">No explainer for this story yet</span>
-                <p className="m-0 text-sm text-fg-2">Generate one with background, the bigger picture and what's known versus disputed. It uses one of today's explainers.</p>
-                <Button className="w-fit" loading={explainer.generate.isPending} onClick={() => explainer.generate.mutate()}>
-                  Generate explainer
-                </Button>
-                {explainer.generate.isError && <span className="text-[13px] text-disputed">Couldn't generate the explainer right now. Try again later.</span>}
+              <div className="flex flex-col items-start gap-3 rounded-xl border border-line p-5">
+                <span className="text-sm text-fg-2">
+                  {generate.error.code === "quota_exceeded" ? "You've used today's explainers. They reset tomorrow." : "Couldn't write the explainer right now. The timeline and sources still come from the story map."}
+                </span>
+                {generate.error.code !== "quota_exceeded" && (
+                  <Button variant="secondary" size="sm" onClick={() => generate.mutate()}>
+                    Try again
+                  </Button>
+                )}
               </div>
             ))}
           {explainer.isError && !notGenerated && (
@@ -218,7 +242,7 @@ export function StoryPage() {
             <Section title={bg.title}>
               <Body>
                 {bg.body}
-                <Cites ids={bg.citations} />
+                <Cites ids={bg.citations} at={cite} />
               </Body>
             </Section>
           )}
@@ -227,7 +251,7 @@ export function StoryPage() {
             <Section title={bigger.title} aside={bigger.topic && <Pill tone="primary" className="px-2.5 py-[3px] text-xs">Topic: {bigger.topic.toLowerCase()}</Pill>}>
               <Body>
                 {bigger.body}
-                <Cites ids={bigger.citations} />
+                <Cites ids={bigger.citations} at={cite} />
               </Body>
             </Section>
           )}

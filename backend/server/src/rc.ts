@@ -8,7 +8,7 @@ export const RC = {
   model_cloud: "gemini-3.8-flash",
   model_embedding: "gemini-embedding-2",
   embedding_dims: 768,
-  limits_guest: { retrieve: 20, check: 3, explainer: 0, ask: 0, follows: 0 },
+  limits_guest: { retrieve: 20, check: 3, explainer: 5, ask: 0, follows: 0 },
   limits_member: { retrieve: 200, check: 50, explainer: 20, ask: 30, follows: 50 },
   global_daily_ai_budget: 1000,
   context_tokens_device: 1500,

@@ -21,7 +21,7 @@ export const localStore = (): KeyValueStore =>
   typeof localStorage === "undefined" ? memoryStore() : { get: (k) => localStorage.getItem(k), set: (k, v) => localStorage.setItem(k, v) };
 
 const LIMITS: Record<Tier, Me["limits"]> = {
-  guest: { retrieve: 20, check: 3, explainer: 0, ask: 0, follows: 0 },
+  guest: { retrieve: 20, check: 3, explainer: 5, ask: 0, follows: 0 },
   member: { retrieve: 200, check: 50, explainer: 20, ask: 30, follows: 50 },
 };
 const FRESH_MS = 6 * 3_600_000;
@@ -164,7 +164,7 @@ export function createDemoApi(o: DemoApiOptions): ThreadNewsApi {
       const d = demoStory(storyId);
       if (!d) return err("not_found", 404, "Unknown story.");
       const generated = read<string[]>(generatedKey, []);
-      if (!d.explainerReadyByDefault && !generated.includes(storyId)) return err("not_generated", 404, "Explainer not generated yet.", { canGenerate: o.getUser().tier === "member" });
+      if (!d.explainerReadyByDefault && !generated.includes(storyId)) return err("not_generated", 404, "Explainer not generated yet.", { canGenerate: true });
       return ok(d.explainer);
     },
 
@@ -172,8 +172,6 @@ export function createDemoApi(o: DemoApiOptions): ThreadNewsApi {
       await wait();
       const d = demoStory(storyId);
       if (!d) return err("not_found", 404, "Unknown story.");
-      const denied = requireMember();
-      if (denied) return denied;
       const generated = read<string[]>(generatedKey, []);
       if (d.explainerReadyByDefault || generated.includes(storyId)) return ok(d.explainer);
       const q = take("explainer");

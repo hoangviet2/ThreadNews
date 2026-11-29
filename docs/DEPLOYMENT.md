@@ -64,7 +64,7 @@ If vector indexes can't be created on Spark, set Remote Config `vector_backend =
 | `model_cloud` | `gemini-3.8-flash` | API grounded check, explainer, reduce |
 | `model_embedding` | `gemini-embedding-2` | API |
 | `embedding_dims` | `768` | API |
-| `limits_guest` | `{"retrieve":20,"check":3,"explainer":0,"ask":0,"follows":0}` | API |
+| `limits_guest` | `{"retrieve":20,"check":3,"explainer":5,"ask":0,"follows":0}` | API |
 | `limits_member` | `{"retrieve":200,"check":50,"explainer":20,"ask":30,"follows":50}` | API |
 | `global_daily_ai_budget` | `1000` | API |
 | `graph_freshness_hours` | `6` | API, clients |
