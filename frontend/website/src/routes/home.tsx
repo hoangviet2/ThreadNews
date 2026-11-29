@@ -1,6 +1,6 @@
 import { BRAND, demoStories, smartTime, useAuth, useFollow, useFollows, usePlatform, useRecentStories, type FollowItem } from "@threadnews/shared";
-import { buttonClass, Pill, Skeleton, STATUS, StatusBadge } from "@threadnews/shared/ui";
-import { ArrowRight, History, Search, Sparkles, Zap } from "lucide-react";
+import { Pill, Skeleton, STATUS, StatusBadge } from "@threadnews/shared/ui";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { CheckInput, topTopics } from "../components/check-input";
@@ -15,65 +15,23 @@ const EXAMPLE_LABELS: Record<string, string> = {
 export function HomePage() {
   usePageTitle(BRAND.tagline);
   const { tier } = useAuth();
-  return tier === "member" ? <MemberHome /> : <Landing />;
+  return tier === "member" ? <MemberHome /> : <GuestHome />;
 }
 
-/* ---------------- Guest: landing (design "Website · Landing") ---------------- */
+/* ---------------- Guest: check box + examples (the marketing page is "/") ---------------- */
 
-function Landing() {
+function GuestHome() {
   return (
-    <>
-      <section>
-        <Container className="flex flex-wrap items-center gap-14 pt-18 pb-14 max-sm:pt-10">
-          <div className="flex min-w-0 flex-[1_1_480px] flex-col gap-5">
-            <h1 className="m-0 text-[52px] leading-[1.08] font-bold tracking-[-1.2px] max-sm:text-[40px]">
-              Is this article
-              <br />
-              still true?
-            </h1>
-            <p className="m-0 max-w-[52ch] text-lg leading-[1.55] text-fg-2">
-              Paste a news link or text, or search by keywords. {BRAND.name} checks whether the story has moved on since it was published — and shows exactly what changed.
-            </p>
-            <div className="max-w-[560px]">
-              <CheckInput id="q" label="Link, text or keywords" />
-            </div>
-            <Examples />
-          </div>
-          <ThreadCard />
-        </Container>
-      </section>
-
-      <section id="how" className="scroll-mt-4 border-y border-line bg-surface-2">
-        <Container className="flex flex-col gap-8 py-16">
-          <h2 className="m-0 text-[32px] font-bold tracking-[-0.6px]">How it works</h2>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-5">
-            <Step icon={<Zap size={20} aria-hidden className="text-current" />} tint="bg-current-soft" title="1. Read on your device">
-              Gemini Nano in Chrome reads the article, summarizes it and picks out the facts that could change. The article stays in your browser.
-            </Step>
-            <Step icon={<Search size={20} aria-hidden className="text-primary" />} tint="bg-primary-soft" title="2. Check what happened since">
-              If we already know the story, the check runs on your device. If not, we search for newer reports and add them to our story map.
-            </Step>
-            <Step icon={<History size={20} aria-hidden className="text-moved" />} tint="bg-moved-soft" title="3. Catch up in one page">
-              See what changed, the timeline and the bigger picture, with every source linked. Follow a story to hear when it moves again.
-            </Step>
-          </div>
-        </Container>
-      </section>
-
-      <section>
-        <Container className="py-16">
-          <div className="flex flex-wrap items-center justify-between gap-6 rounded-[20px] bg-primary-soft p-10 max-sm:p-6">
-            <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-2">
-              <h2 className="m-0 text-[28px] font-bold tracking-[-0.5px]">Check any article in one click</h2>
-              <p className="m-0 text-base leading-[1.55] text-fg-2">The Chrome extension opens beside the page you're reading. Free, no account needed to start.</p>
-            </div>
-            <Link to="/about#install" className={buttonClass("primary", "lg")}>
-              Get the extension
-            </Link>
-          </div>
-        </Container>
-      </section>
-    </>
+    <Container className="flex max-w-3xl! flex-col gap-5 pt-18 pb-18 max-sm:pt-10">
+      <h1 className="m-0 text-[40px] leading-[1.15] font-bold tracking-[-0.8px] max-sm:text-[30px]">Is this article still true?</h1>
+      <p className="m-0 max-w-[52ch] text-lg leading-[1.55] text-fg-2">
+        Paste a news link or text, or search by keywords. {BRAND.name} checks whether the story has moved on since it was published — and shows exactly what changed.
+      </p>
+      <div className="max-w-[560px]">
+        <CheckInput id="q" label="Link, text or keywords" />
+      </div>
+      <Examples />
+    </Container>
   );
 }
 
@@ -94,50 +52,6 @@ function Examples() {
         ))}
       </div>
     </div>
-  );
-}
-
-function Step({ icon, tint, title, children }: { icon: React.ReactNode; tint: string; title: string; children: string }) {
-  return (
-    <div className="flex flex-col gap-2.5 rounded-2xl border border-line bg-bg p-6">
-      <span className={`inline-flex size-10 items-center justify-center rounded-full ${tint}`}>{icon}</span>
-      <h3 className="m-0 text-lg font-bold">{title}</h3>
-      <p className="m-0 text-[15px] leading-[1.55] text-fg-2">{children}</p>
-    </div>
-  );
-}
-
-/** Illustration of the thread motif, using the Harbor Bridge sample story. */
-function ThreadCard() {
-  const d = demoStories()[0]!;
-  const [ledger, dot, dispatch] = [d.sources[2]!, d.sources[1]!, d.sources[0]!];
-  const fmt = (iso?: string) => (iso ? new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "");
-  const rows = [
-    { color: "bg-g-red", meta: `${fmt(ledger.publishedAt)} · ${ledger.publisher}`, text: "Bridge to reopen March 3", here: true },
-    { color: "bg-g-yellow", meta: `${fmt(dot.publishedAt)} · ${dot.publisher}`, text: "Repair cost rises to $11M" },
-    { color: "bg-g-green", meta: `${fmt(dispatch.publishedAt)} · ${dispatch.publisher}`, text: "Reopening moved to June 10", last: true },
-  ];
-  return (
-    <figure aria-label="Example: the thread of a story" className="m-0 flex min-w-0 flex-[1_1_380px] flex-col rounded-[20px] border border-line p-7">
-      <figcaption className="mb-[18px] text-xs font-semibold tracking-[0.6px] text-muted uppercase">The thread of a story</figcaption>
-      {rows.map((r) => (
-        <div key={r.text} className="flex gap-4">
-          <div className="flex w-4 flex-col items-center">
-            <span aria-hidden className={`shrink-0 rounded-full ${r.color} ${r.last ? "size-4" : "size-3.5"}`} />
-            {!r.last && <span aria-hidden className="w-0.5 flex-1 bg-g-blue" />}
-          </div>
-          <div className={`flex flex-col gap-1 ${r.last ? "" : "pb-[22px]"}`}>
-            <span className="text-xs text-muted">{r.meta}</span>
-            <span className="text-[15px] font-semibold">{r.text}</span>
-            {r.here && <Pill tone="primary">You are here</Pill>}
-          </div>
-        </div>
-      ))}
-      <div className="mt-[22px] flex items-center gap-2 rounded-xl bg-moved-soft px-3.5 py-3">
-        <History size={18} aria-hidden className="text-moved" />
-        <span className="text-sm font-semibold text-moved">Story has moved on — 2 facts changed</span>
-      </div>
-    </figure>
   );
 }
 

@@ -61,7 +61,7 @@ export function CheckPage() {
   if (!job)
     return (
       <Container className="max-w-3xl! py-10">
-        <EmptyState icon={Search} action={<Link to="/" className={buttonClass("primary", "sm")}>Go to the home page</Link>}>
+        <EmptyState icon={Search} action={<Link to="/app" className={buttonClass("primary", "sm")}>Go to the home page</Link>}>
           Paste a news link or text, or type keywords, to check whether the story has moved on.
         </EmptyState>
       </Container>

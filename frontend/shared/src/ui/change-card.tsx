@@ -18,7 +18,7 @@ export function ChangeCard({ change, sources = [], size = "md", citeIndex }: { c
         <span className="truncate text-xs font-semibold tracking-[0.4px] text-muted uppercase">{change.fact}</span>
         <ReasonChip reason={change.reason} />
       </div>
-      <div className={cx("tnum flex flex-wrap items-baseline gap-2", size === "lg" ? "text-lg" : "text-base")} aria-label={`was ${change.oldValue}, now ${change.newValue}`}>
+      <div className={cx("tnum flex flex-wrap items-baseline gap-2", size === "lg" ? "text-lg" : "text-base")} role="group" aria-label={`was ${change.oldValue}, now ${change.newValue}`}>
         <span aria-hidden className="text-muted line-through">
           {change.oldValue}
         </span>

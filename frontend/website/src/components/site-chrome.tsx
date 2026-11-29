@@ -32,12 +32,12 @@ export function SiteHeader() {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [pathname]);
-  const onHome = pathname === "/";
+  const onHome = pathname === "/app";
 
   return (
     <header className="border-b border-line">
       <Container className="flex flex-wrap items-center justify-between gap-4 py-3.5">
-        <Link to="/" className="rounded no-underline" aria-label={`${BRAND.name} home`}>
+        <Link to="/app" className="rounded no-underline" aria-label={`${BRAND.name} home`}>
           <Wordmark size="lg" />
         </Link>
         <nav aria-label="Main" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
