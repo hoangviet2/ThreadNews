@@ -1,5 +1,7 @@
 # EXTENSION.md — apps/extension
 
+> **2026-11-29:** the extension does news updates only (check → status, changes, sources, quota, "Open full story on ThreadNews"). Ask, follows, the badge, follow polling, the `alarms` permission and the follow-based offline cache below were removed; those features live on the website.
+
 Chrome **Manifest V3** extension built with **WXT** + React + TypeScript. Main UI is a **side panel**. Shares `packages/ui` and `packages/shared` with the website. UI rules: `DESIGN.md` → *Extension side panel*.
 
 ## Responsibilities
@@ -97,7 +99,11 @@ sidepanel/
 
 ## App Check
 
-reCAPTCHA can't load in an extension page without remote code, so the judge build uses the **debug provider**: set `self.FIREBASE_APPCHECK_DEBUG_TOKEN = import.meta.env.WXT_APPCHECK_DEBUG_TOKEN` before `initializeAppCheck`, with a `CustomProvider` that never loads remote scripts. Register the token in Firebase console. **Revoke after Dec 16.** (Day-1 spike: confirm no remote script is fetched.)
+reCAPTCHA is remote code, which MV3 forbids in extension pages. The side panel embeds a hidden iframe of `https://<site>/appcheck-bridge.html` (`frontend/website/src/appcheck-bridge.ts`), which runs reCAPTCHA Enterprise and posts App Check tokens back. It answers only `chrome-extension://jkemlohoabppeblpfaimplefhifngjjo`, and the token reaches App Check through a `CustomProvider`. No offscreen document is needed because only the side panel calls the API.
+
+Fallback: set `WXT_APPCHECK_DEBUG_TOKEN` to use the debug provider instead (never commit it; anyone with that zip can use the token, so revoke it after Dec 16).
+
+A rejected reCAPTCHA score (403) makes the SDK stop retrying for 24 h in that browser profile.
 
 ## Offline story cache
 

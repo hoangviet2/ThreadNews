@@ -117,13 +117,15 @@ VITE_FIREBASE_API_KEY=
 VITE_FIREBASE_AUTH_DOMAIN=
 VITE_FIREBASE_PROJECT_ID=
 VITE_FIREBASE_APP_ID=
-VITE_RECAPTCHA_V3_SITE_KEY=
+VITE_RECAPTCHA_SITE_KEY=
+VITE_DEMO_VIDEO_URL=
 VITE_API_BASE_URL=https://us-central1-threadnews-4c8bd.cloudfunctions.net/api
 VITE_USE_EMULATORS=false
 ```
 
 ## Performance budget
 
+- `/` is the landing page (no sign-in there); the app starts at `/app`.
 - Initial JS ≤ 250 KB gzip (Cytoscape and explainer serif font lazy-loaded).
 - LCP ≤ 2.5 s on fast 3G-ish profile for `/`.
 - No layout shift from skeleton → content.
