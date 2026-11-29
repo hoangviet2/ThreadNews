@@ -85,7 +85,8 @@ def main() -> None:
     }
     s, first = call(API, "/v1/check", guest, article)
     check("guest check", s == 200 and first.get("storyId") and first.get("status"), (s, first))
-    s, second = call(API, "/v1/check", member, article)
+    # The client passes the story id it got from retrieve; without one, matching relies on the weaker request text.
+    s, second = call(API, "/v1/check", member, {**article, "storyId": first.get("storyId")})
     check("member check (fresh story is cached and free)", s == 200 and second.get("cached") is True and "usage" not in second, (s, second))
 
     retrieve = {"mode": "local", "headline": article["headline"], "claims": article["claims"], "entities": article["entities"], "question": None, "storyId": None, "budget": "device"}
