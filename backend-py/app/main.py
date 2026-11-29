@@ -35,6 +35,11 @@ VERSION = _git_sha()
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    if config.INSTANCE_CONNECTION_NAME:  # connect now: the first connection takes ~10 s on an e2-micro
+        try:
+            await db.pool()
+        except Exception:
+            logging.exception("database not reachable at startup, will retry on first request")
     yield
     await db.close()
 
