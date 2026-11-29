@@ -44,7 +44,8 @@ export async function grounded(model: string, prompt: string, temperature = 0.2,
     const r = await ai().models.generateContent({
       model,
       contents: prompt,
-      config: { tools: [{ googleSearch: {} }], temperature, maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: thinking as never } },
+      // Search + long answers (explainer) overrun the 20s default; the SDK passes this to Gemini as its server deadline too.
+      config: { tools: [{ googleSearch: {} }], temperature, maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: thinking as never }, httpOptions: { timeout: 45_000 } },
     });
     const gm = r.candidates?.[0]?.groundingMetadata;
     meter(model, r.usageMetadata, gm?.webSearchQueries?.length ?? 0);
