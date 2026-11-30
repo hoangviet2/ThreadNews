@@ -5,8 +5,8 @@ export const RC_DEFAULTS = {
   enable_global_search: true,
   enable_graph_view: true,
   maintenance_mode: false,
-  // Only needed if App Check replay protection is turned on (adds latency).
-  ai_limited_use_tokens: false,
+  // AI Logic only counts limited-use tokens as verified; cached tokens show up as "Reused token".
+  ai_limited_use_tokens: true,
   // Overrides the build-time API URL when set (cut-over and rollback without a rebuild).
   api_base_url: "",
 } as const;

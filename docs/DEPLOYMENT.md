@@ -68,6 +68,7 @@ If vector indexes can't be created on Spark, set Remote Config `vector_backend =
 | `limits_member` | `{"retrieve":200,"check":50,"explainer":20,"ask":30,"follows":50}` | API |
 | `global_daily_ai_budget` | `1000` | API |
 | `graph_freshness_hours` | `6` | API, clients |
+| `ai_limited_use_tokens` | `true` | clients (AI Logic sends a fresh limited-use App Check token per call; read once per session) |
 | `context_tokens_device` / `context_tokens_cloud` | `1500` / `8000` | API |
 | `story_match_threshold` | `0.82` | API |
 | `story_match_cosine` | `0.88` | API (cosine alone counts as the same story, ADR-019) |

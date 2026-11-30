@@ -32,6 +32,7 @@ export const verifyAppCheck = createMiddleware<AppEnv>(async (c, next) => {
   if (!token) {
     if (env().APP_CHECK_ENFORCE) throw new ApiError("app_check_failed");
   } else {
+    // No { consume: true }: clients cache one App Check token for many API calls (the extension's is limited-use).
     await appCheck().verifyToken(token).catch(() => {
       throw new ApiError("app_check_failed");
     });

@@ -101,6 +101,8 @@ sidepanel/
 
 reCAPTCHA is remote code, which MV3 forbids in extension pages. The side panel embeds a hidden iframe of `https://<site>/appcheck-bridge.html` (`frontend/website/src/appcheck-bridge.ts`), which runs reCAPTCHA Enterprise and posts App Check tokens back. It answers only `chrome-extension://jkemlohoabppeblpfaimplefhifngjjo`, and the token reaches App Check through a `CustomProvider`. No offscreen document is needed because only the side panel calls the API.
 
+The bridge always mints a **limited-use** token (`getLimitedUseToken`): `CustomProvider` can't tell a limited-use request (AI Logic, `ai_limited_use_tokens`) from a regular one, and AI Logic only counts fresh limited-use tokens as verified. Regular callers (Auth, API) cache the token for its 1 h TTL, so the cost is about one reCAPTCHA assessment per cloud AI call plus one per hour. If minting fails (e.g. the 24 h backoff below), the bridge returns its last token while it is still valid.
+
 Fallback: set `WXT_APPCHECK_DEBUG_TOKEN` to use the debug provider instead (never commit it; anyone with that zip can use the token, so revoke it after Dec 16).
 
 A rejected reCAPTCHA score (403) makes the SDK stop retrying for 24 h in that browser profile.

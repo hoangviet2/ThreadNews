@@ -102,7 +102,7 @@ export async function appCheckHeader(): Promise<Record<string, string>> {
 
 Wiring:
 - **Call `initAppCheck(app)` right after `initializeApp()`**, before `getAI()`, `getAuth()` or any other service.
-- **Keep the hybrid setup as it is:** `getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: flag })` with `mode: InferenceMode.PREFER_ON_DEVICE`. Read `flag` from Remote Config key `ai_limited_use_tokens`, default `false`. Limited-use tokens add latency, so leave them off unless replay protection is turned on.
+- **Keep the hybrid setup as it is:** `getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: flag })` with `mode: InferenceMode.PREFER_ON_DEVICE`. Read `flag` from Remote Config key `ai_limited_use_tokens`, default `true`: AI Logic only counts limited-use tokens as verified (cached tokens show as "Reused token"). The extension's App Check bridge always returns limited-use tokens.
 - **Send two headers with every backend API call:** `Authorization: Bearer <Firebase ID token>` plus the App Check header above. The Python API checks both (Phase 4).
 - **Add env vars to `.env.example`:** `VITE_RECAPTCHA_SITE_KEY=`, `VITE_APPCHECK_DEBUG_TOKEN=`.
 - **Content-Security-Policy:** if `firebase.json` sets one in its hosting headers, allow:

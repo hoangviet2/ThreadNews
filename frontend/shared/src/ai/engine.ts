@@ -5,6 +5,7 @@
 import type { FirebaseApp } from "firebase/app";
 import type { GenerativeModel } from "firebase/ai";
 import { z } from "zod";
+import { RC_DEFAULTS } from "../config/keys";
 import type { Inference } from "../schemas";
 import { fitOnDevice } from "./budget";
 import { isOnDeviceReady } from "./ondevice";
@@ -35,12 +36,16 @@ const DEVICE_LANG = {
   expectedOutputs: [{ type: "text" as const, languages: ["en"] }],
 };
 
-/** `cloudModel` is read per call so a Remote Config fetch that lands later still applies. */
+/**
+ * `cloudModel` is read per call so a Remote Config fetch that lands later still applies.
+ * `limitedUseTokens` is read once, at the first AI call: getAI() throws if the option changes later.
+ * Keep the published Remote Config value equal to the code default so every session agrees.
+ */
 export function createFirebaseAiEngine(app: FirebaseApp, opts: { cloudModel: () => string; limitedUseTokens?: () => boolean }): AiEngine {
   // firebase/ai is loaded on first use (keeps it out of the initial bundle).
   let sdk: Promise<{ ai: import("firebase/ai").AI; mod: typeof import("firebase/ai") }> | undefined;
   const load = () =>
-    (sdk ??= import("firebase/ai").then((mod) => ({ mod, ai: mod.getAI(app, { backend: new mod.GoogleAIBackend(), useLimitedUseAppCheckTokens: opts.limitedUseTokens?.() ?? false }) })));
+    (sdk ??= import("firebase/ai").then((mod) => ({ mod, ai: mod.getAI(app, { backend: new mod.GoogleAIBackend(), useLimitedUseAppCheckTokens: opts.limitedUseTokens?.() ?? RC_DEFAULTS.ai_limited_use_tokens }) })));
 
   const model = async (cfg: { temperature?: number; maxOutputTokens?: number; jsonSchema?: Record<string, unknown> }): Promise<GenerativeModel> => {
     const { ai, mod } = await load();

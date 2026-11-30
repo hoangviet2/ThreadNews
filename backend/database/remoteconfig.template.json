@@ -2,7 +2,7 @@
   "parameters": {
     "ai_limited_use_tokens": {
       "defaultValue": {
-        "value": "false"
+        "value": "true"
       },
       "valueType": "BOOLEAN"
     },
