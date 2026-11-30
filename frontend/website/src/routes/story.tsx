@@ -30,6 +30,7 @@ import {
 import { CloudOff, Network, Share2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
+import { KINDS, ShapeIcon, type NodeKind } from "../components/graph-key";
 import { Container, usePageTitle } from "../components/site-chrome";
 
 /** `ids` are explainer citations (grounding-chunk order); `at` maps one to its position in the timeline-sorted rail. */
@@ -312,10 +313,8 @@ export function StoryPage() {
           <aside aria-label="Story map" className="flex min-w-0 flex-[1_1_300px] flex-col gap-5 lg:sticky lg:top-6">
             <section className="flex flex-col gap-3 rounded-2xl border border-line p-5">
               <h2 className="m-0 text-base font-bold">Story map</h2>
-              <MiniMap />
-              <span className="text-[13px] text-muted">
-                {b.events.length} events · {b.claims.length} facts · {b.entities.length} people and places
-              </span>
+              <MiniMap bundle={b} />
+              <MiniKey bundle={b} />
               <Link to={`/story/${b.story.id}/graph`} className="text-sm font-semibold">
                 Open story map
               </Link>
@@ -327,16 +326,52 @@ export function StoryPage() {
   );
 }
 
-function MiniMap() {
+type Bundle = NonNullable<ReturnType<typeof useStory>["data"]>;
+
+/** The story map in miniature: the story in the middle, its events, facts and names on one ring (same key as the map page). */
+function MiniMap({ bundle: b }: { bundle: Bundle }) {
+  const kinds: NodeKind[] = [
+    ...b.events.map(() => "event" as const),
+    ...b.claims.map(() => "claim" as const),
+    ...[...b.entities].sort((x, y) => KIND_ORDER.indexOf(x.type) - KIND_ORDER.indexOf(y.type)).map((e) => e.type),
+  ].slice(0, 24);
   return (
-    <svg viewBox="0 0 260 150" className="h-auto w-full" aria-hidden="true">
-      <path d="M40 75 L130 40 M40 75 L130 110 M130 40 L220 30 M130 40 L220 80 M130 110 L220 80 M130 110 L220 125" stroke="var(--tn-border)" strokeWidth="2" />
-      <circle cx="40" cy="75" r="14" fill="var(--tn-g-blue)" />
-      <circle cx="130" cy="40" r="10" fill="var(--tn-g-yellow)" />
-      <circle cx="130" cy="110" r="10" fill="var(--tn-g-green)" />
-      <rect x="211" y="21" width="18" height="18" rx="4" fill="var(--tn-g-red)" />
-      <rect x="211" y="71" width="18" height="18" rx="4" fill="var(--tn-g-yellow)" />
-      <rect x="211" y="116" width="18" height="18" rx="4" fill="var(--tn-g-green)" />
+    <svg viewBox="0 0 260 180" className="h-auto w-full" aria-hidden="true">
+      <circle cx="130" cy="90" r="66" fill="none" stroke="var(--tn-border)" strokeWidth="1.5" />
+      {kinds.map((k, i) => {
+        const a = -Math.PI / 2 + (i / kinds.length) * 2 * Math.PI;
+        return (
+          <g key={i} transform={`translate(${130 + 66 * Math.cos(a) - 7} ${90 + 66 * Math.sin(a) - 7})`}>
+            <ShapeIcon kind={k} />
+          </g>
+        );
+      })}
+      <g transform="translate(119 79)">
+        <ShapeIcon kind="story" size={22} />
+      </g>
     </svg>
+  );
+}
+
+const KIND_ORDER: NodeKind[] = ["person", "org", "place", "thing"];
+
+/** Counts per kind, each with its shape: the key to the mini map. */
+function MiniKey({ bundle: b }: { bundle: Bundle }) {
+  const rows: [NodeKind, number][] = [
+    ["event", b.events.length],
+    ["claim", b.claims.length],
+    ...KIND_ORDER.map((k): [NodeKind, number] => [k, b.entities.filter((e) => e.type === k).length]),
+  ];
+  return (
+    <ul aria-label="Map key" className="m-0 flex list-none flex-wrap gap-x-3.5 gap-y-1.5 p-0 text-[13px] text-muted">
+      {rows
+        .filter(([, n]) => n > 0)
+        .map(([k, n]) => (
+          <li key={k} className="flex items-center gap-1.5">
+            <ShapeIcon kind={k} size={12} />
+            {n} {n === 1 ? KINDS[k].one : KINDS[k].label.toLowerCase()}
+          </li>
+        ))}
+    </ul>
   );
 }
