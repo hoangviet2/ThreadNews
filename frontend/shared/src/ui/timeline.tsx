@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { formatDate } from "../format";
 import type { ClaimDoc, EventDoc, Source, SourceDoc } from "../schemas";
-import { Favicon } from "./article";
 import { cx, Pill } from "./primitives";
 import { byTimeline, SearchSuggestions } from "./source-list";
 
@@ -42,7 +41,6 @@ function EventSources({ sources, number, numbered, anchor = () => true }: { sour
         return (
           <li key={s.url} id={n >= 0 && anchor(s) ? `source-${n}` : undefined} className="flex min-w-0 scroll-mt-24 items-center gap-1.5">
             {numbered && n >= 0 && <span className="tnum w-4 shrink-0">{n + 1}</span>}
-            <Favicon name={s.publisher} size={14} />
             <a href={s.url} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate text-muted no-underline hover:text-fg hover:underline">
               <span className="font-medium text-fg-2">{s.publisher}</span>
               {s.title && <> · {s.title}</>}
