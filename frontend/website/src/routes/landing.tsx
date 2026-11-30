@@ -1,8 +1,9 @@
-/** Marketing page at "/". No auth or API hooks here: nobody is signed in until they open /app. */
-import { BRAND, demoStories } from "@threadnews/shared";
-import { buttonClass, LogoMark, Pill } from "@threadnews/shared/ui";
+/** The landing page ("/"). "Try it" signs people in with Google, then opens the app at /app. */
+import { BRAND, demoStories, useAuth } from "@threadnews/shared";
+import { Button, buttonClass, LogoMark, Pill } from "@threadnews/shared/ui";
 import { History, Search, Zap } from "lucide-react";
-import { Link } from "react-router";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router";
 import { Container, usePageTitle } from "../components/site-chrome";
 
 const REPO = "https://github.com/hoangviet2/ThreadNews";
@@ -23,9 +24,7 @@ export function LandingPage() {
           </h1>
           <p className="m-0 text-2xl leading-snug text-fg-2">Is this article still true?</p>
           <div className="flex flex-wrap gap-3">
-            <Link to="/app" className={buttonClass("primary", "lg")}>
-              Try it
-            </Link>
+            <TryIt />
             <a href={`${REPO}/releases`} target="_blank" rel="noopener" className={buttonClass("secondary", "lg")}>
               Get the Chrome extension
             </a>
@@ -82,6 +81,38 @@ export function LandingPage() {
         </Container>
       </footer>
     </>
+  );
+}
+
+/** Signed in already → straight to the app; otherwise Google sign-in first, then the app. */
+function TryIt() {
+  const { tier, signIn, unavailableReason } = useAuth();
+  const navigate = useNavigate();
+  const [wanted, setWanted] = useState(false);
+  // Navigate once the auth state says "member" (it lands a moment after the sign-in popup closes).
+  useEffect(() => {
+    if (wanted && tier === "member") navigate("/app");
+  }, [wanted, tier, navigate]);
+  return (
+    <div className="flex flex-col gap-2">
+      <Button
+        size="lg"
+        loading={signIn.isPending}
+        disabled={!!unavailableReason}
+        onClick={() => {
+          setWanted(true);
+          if (tier !== "member") signIn.mutate();
+        }}
+      >
+        Try it
+      </Button>
+      {signIn.isError && (
+        <span role="alert" className="text-[13px] text-disputed">
+          Couldn't sign in. Try again.
+        </span>
+      )}
+      {unavailableReason && <span className="text-xs text-muted">{unavailableReason}</span>}
+    </div>
   );
 }
 

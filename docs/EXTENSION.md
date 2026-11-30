@@ -105,7 +105,7 @@ The bridge always mints a **limited-use** token (`getLimitedUseToken`): `CustomP
 
 Fallback: set `WXT_APPCHECK_DEBUG_TOKEN` to use the debug provider instead (never commit it; anyone with that zip can use the token, so revoke it after Dec 16).
 
-A rejected reCAPTCHA score (403) makes the SDK stop retrying for 24 h in that browser profile.
+A rejected reCAPTCHA score (403) makes the SDK stop retrying for 24 h in that browser profile. The bridge runs as a hidden third-party frame, where reCAPTCHA scores 0.1–0.4 (no first-party cookies) while the website scores ~0.9, so the web app's App Check reCAPTCHA Enterprise `minValidScore` is **0.1** (set 2026-11-30). Raising it back to 0.5 cuts the extension off from AI Logic and the API (403 "App attestation failed").
 
 ## Offline story cache
 

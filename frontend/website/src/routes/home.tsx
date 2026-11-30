@@ -1,78 +1,17 @@
-import { BRAND, demoStories, smartTime, useAuth, useFollow, useFollows, usePlatform, useRecentStories, type FollowItem } from "@threadnews/shared";
-import { Button, Pill, Skeleton, STATUS, StatusBadge } from "@threadnews/shared/ui";
+import { BRAND, smartTime, useAuth, useFollow, useFollows, usePlatform, useRecentStories, type FollowItem } from "@threadnews/shared";
+import { Pill, Skeleton, STATUS, StatusBadge } from "@threadnews/shared/ui";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, Navigate } from "react-router";
 import { CheckInput, topTopics } from "../components/check-input";
 import { Container, usePageTitle } from "../components/site-chrome";
 
-const EXAMPLE_LABELS: Record<string, string> = {
-  "harbor-bridge": "Harbor Bridge reopening",
-  "riverton-library": "Riverton library expansion",
-  "valley-flood": "Valley flood estimate",
-};
-
 export function HomePage() {
   usePageTitle(BRAND.tagline);
-  const { tier } = useAuth();
-  return tier === "member" ? <MemberHome /> : <GuestHome />;
-}
-
-/* ---------------- Guest: check box + examples (the marketing page is "/") ---------------- */
-
-function GuestHome() {
-  return (
-    <Container className="flex max-w-3xl! flex-col gap-5 pt-18 pb-18 max-sm:pt-10">
-      <h1 className="m-0 text-[40px] leading-[1.15] font-bold tracking-[-0.8px] max-sm:text-[30px]">Is this article still true?</h1>
-      <p className="m-0 max-w-[52ch] text-lg leading-[1.55] text-fg-2">
-        Sign in, then paste a news link or text, or search by keywords. {BRAND.name} checks whether the story has moved on since it was published — and shows exactly what changed.
-      </p>
-      <AuthButtons />
-      <Examples />
-    </Container>
-  );
-}
-
-function AuthButtons() {
-  const { signIn, unavailableReason, kind } = useAuth();
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-3">
-        <Button size="lg" disabled={!!unavailableReason || signIn.isPending} onClick={() => signIn.mutate()}>
-          Sign up
-        </Button>
-        <Button variant="secondary" size="lg" loading={signIn.isPending} disabled={!!unavailableReason} onClick={() => signIn.mutate()}>
-          {kind === "demo" ? "Sign in (demo)" : "Sign in"}
-        </Button>
-      </div>
-      {signIn.isError && (
-        <span role="alert" className="text-[13px] text-disputed">
-          Couldn't sign in. Try again.
-        </span>
-      )}
-      {unavailableReason && <span className="text-xs text-muted">{unavailableReason}</span>}
-    </div>
-  );
-}
-
-function Examples() {
-  return (
-    <div className="flex flex-col gap-2">
-      <span className="text-[13px] text-muted">Try an example</span>
-      <div className="flex flex-wrap gap-2">
-        {demoStories().map((d) => (
-          <Link
-            key={d.story.id}
-            to={`/check?example=${d.story.id}`}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line px-3 text-[13px] text-fg-2 no-underline hover:bg-surface-2 hover:text-fg"
-          >
-            <span aria-hidden className="size-2 rounded-full" style={{ background: d.chipColor }} />
-            {EXAMPLE_LABELS[d.story.id] ?? d.story.title}
-          </Link>
-        ))}
-      </div>
-    </div>
-  );
+  const { tier, ready } = useAuth();
+  if (!ready) return null; // auth still loading
+  // The only landing page is "/": its "Try it" signs people in and brings them here.
+  return tier === "member" ? <MemberHome /> : <Navigate to="/" replace />;
 }
 
 /* ---------------- Member: homepage (design "Website · Homepage") ---------------- */
