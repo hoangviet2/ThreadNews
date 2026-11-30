@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { formatDate } from "../format";
-import type { ClaimDoc, EventDoc, SourceDoc } from "../schemas";
+import type { ClaimDoc, EventDoc, Source, SourceDoc } from "../schemas";
 import { Favicon } from "./article";
 import { cx, Pill } from "./primitives";
+import { byTimeline, SearchSuggestions } from "./source-list";
 
 /** Strike superseded values inside an event headline ("…after a ~~$4M~~ repair"). */
 function strike(headline: string, values: string[]): ReactNode {
@@ -31,15 +32,9 @@ export function threadEvents(events: EventDoc[], articleEventId?: string) {
   return { shown: sorted.slice(0, at + 1), later: sorted.slice(at + 1), here: at };
 }
 
-/** URLs of the sources the timeline lists, so a separate source list can skip them. */
-export function timelineSourceUrls(events: EventDoc[], sources: SourceDoc[], articleEventId?: string): Set<string> {
-  const ids = new Set(threadEvents(events, articleEventId).shown.flatMap((e) => e.sourceIds));
-  return new Set(sources.filter((s) => ids.has(s.id)).map((s) => s.url));
-}
-
 const SHOWN_SOURCES = 2;
 
-function EventSources({ sources, number, anchor }: { sources: SourceDoc[]; number?: (url: string) => number; anchor: (s: SourceDoc) => boolean }) {
+function EventSources({ sources, number, numbered, anchor = () => true }: { sources: Source[]; number?: (url: string) => number; numbered?: boolean; anchor?: (s: Source) => boolean }) {
   const [open, setOpen] = useState(false);
   if (!sources.length) return null;
   const shown = open ? sources : sources.slice(0, SHOWN_SOURCES);
@@ -48,8 +43,8 @@ function EventSources({ sources, number, anchor }: { sources: SourceDoc[]; numbe
       {shown.map((s) => {
         const n = number?.(s.url) ?? -1;
         return (
-          <li key={s.id} id={n >= 0 && anchor(s) ? `source-${n}` : undefined} className="flex min-w-0 scroll-mt-24 items-center gap-1.5">
-            {n >= 0 && <span className="tnum">{n + 1}</span>}
+          <li key={s.url} id={n >= 0 && anchor(s) ? `source-${n}` : undefined} className="flex min-w-0 scroll-mt-24 items-center gap-1.5">
+            {numbered && n >= 0 && <span className="tnum">{n + 1}</span>}
             <Favicon name={s.publisher} size={14} />
             <a href={s.url} target="_blank" rel="noopener noreferrer" title={s.title} className="max-w-[22ch] truncate text-muted no-underline hover:text-fg hover:underline">
               {s.publisher}
@@ -73,7 +68,11 @@ function EventSources({ sources, number, anchor }: { sources: SourceDoc[]; numbe
  * sources that reported it underneath. Earlier events are yellow (the story moved past them), the reader's
  * article is green ("You are here"). When newer events exist, a dashed purple dot invites them to read on.
  *
- * `sourceNumber` gives a source's place in the numbered source list, so explainer citations (#source-N) land here.
+ * The timeline is the story's source list: every source shows up under its event, under "Continue the story"
+ * (newer events) or, if it isn't tied to an event (e.g. a Search result), under "Also reported by" at the end.
+ * Google Search suggestions follow (CLAUDE.md hard rule 6).
+ *
+ * `list` is every source in citation order: its index is the source's number, so explainer citations (#source-N) land here.
  * `continueHref` turns the next article's URL into a link (e.g. a check of that article).
  */
 export function Timeline({
@@ -82,7 +81,9 @@ export function Timeline({
   sources = [],
   articleEventId,
   compact = false,
-  sourceNumber,
+  list = [],
+  numbered = false,
+  searchHtml,
   continueHref = (url) => url,
 }: {
   events: EventDoc[];
@@ -90,20 +91,28 @@ export function Timeline({
   sources?: SourceDoc[];
   articleEventId?: string;
   compact?: boolean;
-  sourceNumber?: (url: string) => number;
+  list?: Source[];
+  /** Show each source's number (explainer pages, where [n] citations point at them). */
+  numbered?: boolean;
+  searchHtml?: string;
   continueHref?: (url: string) => string;
 }) {
   const { shown, later, here } = threadEvents(events, articleEventId);
   if (!shown.length) return <p className="m-0 text-sm text-muted">No events yet.</p>;
   const byId = new Map(sources.map((s) => [s.id, s]));
-  const sourcesOf = (e: EventDoc) => byId.size ? e.sourceIds.map((id) => byId.get(id)).filter((s): s is SourceDoc => !!s) : [];
+  const sourcesOf = (e: EventDoc) => e.sourceIds.map((id) => byId.get(id)).filter((s): s is SourceDoc => !!s);
+  const sourceNumber = (url: string) => list.findIndex((s) => s.url === url);
+  const onEvents = new Set(events.flatMap(sourcesOf).map((s) => s.url));
+  const others = list.filter((s) => !onEvents.has(s.url));
+  const laterSources = byTimeline([...new Map(later.flatMap(sourcesOf).map((s) => [s.url, s])).values()]);
   // A source can report on several events; only its first row carries the #source-N anchor.
   const firstEvent = new Map<string, string>();
-  for (const e of shown) for (const id of e.sourceIds) if (!firstEvent.has(id)) firstEvent.set(id, e.id);
+  for (const e of shown) for (const s of sourcesOf(e)) if (!firstEvent.has(s.url)) firstEvent.set(s.url, e.id);
   const next = later[0];
   const nextSource = next && byTimelineFirst(sourcesOf(next));
 
   return (
+    <div className="flex flex-col gap-5">
     <ol className="m-0 flex list-none flex-col p-0">
       {shown.map((e, i) => {
         const last = i === shown.length - 1;
@@ -128,7 +137,7 @@ export function Timeline({
                   You are here
                 </Pill>
               )}
-              <EventSources sources={sourcesOf(e)} number={sourceNumber} anchor={(s) => firstEvent.get(s.id) === e.id} />
+              <EventSources sources={byTimeline(sourcesOf(e))} number={sourceNumber} numbered={numbered} anchor={(s) => firstEvent.get(s.url) === e.id} />
             </div>
           </li>
         );
@@ -149,11 +158,19 @@ export function Timeline({
             ) : (
               <span className={cx("font-bold text-g-purple", compact ? "text-sm" : "text-[17px]")}>The story continues</span>
             )}
-            {nextSource && <span className="text-xs text-muted">Next: {nextSource.publisher}</span>}
+            <EventSources sources={laterSources} number={sourceNumber} numbered={numbered} anchor={(s) => !firstEvent.has(s.url)} />
           </div>
         </li>
       )}
     </ol>
+    {others.length > 0 && (
+      <div className="flex flex-col gap-0.5 border-t border-line pt-4">
+        <span className="text-[13px] font-semibold text-fg-2">Also reported by</span>
+        <EventSources sources={others} number={sourceNumber} numbered={numbered} />
+      </div>
+    )}
+    {searchHtml && <SearchSuggestions html={searchHtml} />}
+    </div>
   );
 }
 

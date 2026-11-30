@@ -1,5 +1,5 @@
 import { articleEventId, demoStory, formatDateTime, headlineFromUrl, relativeTime, useAuth, useCheckFlow, usePlatform, useStory, type Claim, type ExtractedArticle, type FlowState } from "@threadnews/shared";
-import { AskBox, Button, buttonClass, byTimeline, ChangeCard, CheckResultView, EmptyState, FollowButton, InferenceBadge, mergeSources, SourceList, StatusBadge, SummaryBlock, Timeline, timelineSourceUrls } from "@threadnews/shared/ui";
+import { AskBox, Button, buttonClass, byTimeline, ChangeCard, CheckResultView, EmptyState, FollowButton, InferenceBadge, mergeSources, SourceList, StatusBadge, SummaryBlock, Timeline } from "@threadnews/shared/ui";
 import { CircleCheck, ExternalLink, Search, Share2 } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
@@ -117,11 +117,9 @@ function ResultPage({ state, articleUrl, keywords }: { state: FlowState; article
   const claims = [...new Map((state.gate?.claims ?? []).map((c) => [`${c.predicate}|${c.value}`.toLowerCase(), c])).values()].slice(0, 6);
   const nSources = r.sources.length + (r.grounding?.chunks.filter((c) => !r.sources.some((s) => s.url === c.uri)).length ?? 0);
   const title = keywords ? (story.data?.story.title ?? a.title) : a.title;
-  // Sources sit under their timeline event; the rail keeps the rest (and Search suggestions).
+  // The timeline is the source list: every source sits under its event (rest under "Also reported by").
   const hereId = story.data ? articleEventId(story.data, realUrl) : undefined;
-  const showTimeline = events.length > 1;
-  const railAll = byTimeline(mergeSources(r.sources, r.grounding));
-  const inTimeline = showTimeline && story.data ? timelineSourceUrls(events, story.data.sources, hereId) : undefined;
+  const allSources = byTimeline(mergeSources(r.sources, r.grounding));
 
   const share = async () => {
     const url = r.storyId ? `${location.origin}/story/${r.storyId}` : location.href;
@@ -165,8 +163,7 @@ function ResultPage({ state, articleUrl, keywords }: { state: FlowState; article
         </div>
       </div>
 
-      <div className="flex flex-wrap items-start gap-10">
-        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-10">
+      <div className="flex max-w-3xl flex-col gap-10">
           {r.status === "current" ? (
             <section className="flex flex-col gap-1.5 rounded-2xl bg-current-soft px-6 py-5">
               <h2 className="m-0 text-xl font-bold text-current">{keywords ? "Here's where this story stands" : "No major changes since this was published"}</h2>
@@ -210,18 +207,21 @@ function ResultPage({ state, articleUrl, keywords }: { state: FlowState; article
             </div>
           )}
 
-          {/* Where the story started: shown whenever the story map has more than one event (any status). */}
-          {showTimeline && (
+          {/* Timeline + sources in one: the story up to this article, each event with its sources. No story map yet → plain source list. */}
+          {events.length > 0 ? (
             <Section title={r.status === "current" ? "How this story developed" : "Timeline"}>
               <Timeline
                 events={events}
                 claims={story.data?.claims ?? []}
                 sources={story.data?.sources ?? []}
                 articleEventId={hereId}
-                sourceNumber={(url) => railAll.findIndex((s) => s.url === url)}
+                list={allSources}
+                searchHtml={r.grounding?.searchEntryPointHtml}
                 continueHref={(url) => `/check?u=${encodeURIComponent(url)}`}
               />
             </Section>
+          ) : (
+            !story.isLoading && <SourceList sources={r.sources} grounding={r.grounding} initial={5} />
           )}
 
           {r.storyId && (
@@ -229,11 +229,6 @@ function ResultPage({ state, articleUrl, keywords }: { state: FlowState; article
               <AskBox storyId={r.storyId} size="page" />
             </Section>
           )}
-        </div>
-
-        <aside aria-label="Sources" className="flex min-w-0 flex-[1_1_300px] flex-col gap-5 lg:sticky lg:top-6">
-          <SourceList variant="rail" sources={r.sources} grounding={r.grounding} exclude={inTimeline} />
-        </aside>
       </div>
     </>
   );

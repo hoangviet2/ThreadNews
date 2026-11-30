@@ -71,6 +71,7 @@ If vector indexes can't be created on Spark, set Remote Config `vector_backend =
 | `context_tokens_device` / `context_tokens_cloud` | `1500` / `8000` | API |
 | `story_match_threshold` | `0.82` | API |
 | `story_match_cosine` | `0.88` | API (cosine alone counts as the same story, ADR-019) |
+| `story_related_cosine` | `0.80` | API (same thread: shares a main name and cosine ≥ this joins the story, ADR-020) |
 | `entity_merge_threshold` | `0.90` | API |
 | `vector_backend` | `firestore` | API (`firestore` \| `memory`) |
 | `enable_global_search` | `true` | API, clients |

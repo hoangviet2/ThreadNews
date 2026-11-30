@@ -25,7 +25,6 @@ import {
   SourceList,
   StatusBadge,
   Timeline,
-  timelineSourceUrls,
   UpgradePrompt,
 } from "@threadnews/shared/ui";
 import { CloudOff, Network, Share2 } from "lucide-react";
@@ -127,7 +126,6 @@ export function StoryPage() {
   const railIndex = (url?: string) => (url ? rail.findIndex((r) => r.url === url) : -1);
   const cite = (i: number) => railIndex(chunks[i]?.url);
   const hereId = articleEventId(b, articleUrl);
-  const inTimeline = b.events.length > 0 ? timelineSourceUrls(b.events, b.sources, hereId) : undefined;
 
   const share = async () => {
     const url = `${location.origin}/story/${b.story.id}`;
@@ -259,17 +257,22 @@ export function StoryPage() {
             </Section>
           )}
 
-          {b.events.length > 0 && (
+          {/* Timeline + sources in one; numbering follows `rail`, so citations (#source-N) land on the timeline. */}
+          {b.events.length > 0 ? (
             <Section title="Timeline">
               <Timeline
                 events={b.events}
                 claims={b.claims}
                 sources={b.sources}
                 articleEventId={hereId}
-                sourceNumber={(url) => railIndex(url)}
+                list={rail}
+                numbered
+                searchHtml={e?.grounding?.searchEntryPointHtml}
                 continueHref={(url) => `/check?u=${encodeURIComponent(url)}`}
               />
             </Section>
+          ) : (
+            <SourceList variant="rail" sources={rail} grounding={e?.grounding ?? null} />
           )}
 
           {(known || disputedFromGraph.length > 0) && (
@@ -305,9 +308,8 @@ export function StoryPage() {
           </Section>
         </div>
 
-        <aside aria-label="Sources and story map" className="flex min-w-0 flex-[1_1_300px] flex-col gap-5 lg:sticky lg:top-6">
-          <SourceList variant="rail" sources={rail} grounding={e?.grounding ?? null} exclude={inTimeline} />
-          {config.enable_graph_view && (
+        {config.enable_graph_view && (
+          <aside aria-label="Story map" className="flex min-w-0 flex-[1_1_300px] flex-col gap-5 lg:sticky lg:top-6">
             <section className="flex flex-col gap-3 rounded-2xl border border-line p-5">
               <h2 className="m-0 text-base font-bold">Story map</h2>
               <MiniMap />
@@ -318,8 +320,8 @@ export function StoryPage() {
                 Open story map
               </Link>
             </section>
-          )}
-        </aside>
+          </aside>
+        )}
       </div>
     </Container>
   );

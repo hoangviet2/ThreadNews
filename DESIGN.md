@@ -76,7 +76,7 @@ Implemented as CSS variables in `packages/ui/styles/tokens.css`, mapped into Tai
 | `ChangeCard` | One changed fact: `fact` label, ~~old value~~ → **new value**, reason chip (Revised / Contradicted / Overtaken), source + date. Expandable. |
 | `SourceList` | Favicon, publisher, title, date per source. **Must also render Google Search suggestions** HTML (`renderedContent`) in a sandboxed container when grounded. Never hide it behind a toggle. |
 | `SummaryBlock` | TL;DR + 5W rows; streaming text with a soft caret. |
-| `Timeline` | Vertical, newest at bottom; the story up to the reader's article (A → B when they read B). Earlier events yellow, the article's event green "You are here"; newer events collapse into a dashed purple dot + dashed line, "Continue the story" → check of the next article. No article → the whole story, last dot green. Each event lists its sources below (max 2, "+N more"), date + headline stand out; the source rail keeps only the rest + Search suggestions. Superseded claims shown struck through on their event. |
+| `Timeline` | Vertical, newest at bottom; the story up to the reader's article (A → B when they read B). Earlier events yellow, the article's event green "You are here"; newer events collapse into a dashed purple dot + dashed line, "Continue the story" → check of the next article. No article → the whole story, last dot green. The timeline is also the source list (no separate Sources section): each event lists its sources small under the headline (max 2, "+N more"), newer events' sources sit under "Continue the story", sources tied to no event under "Also reported by", then Search suggestions. Numbered on the explainer so [n] citations land on them. Superseded claims shown struck through on their event. |
 | `ExplainerSection` | Heading + body + inline citation chips `[1]` linking to SourceList items. |
 | `AskBox` | Single-turn question input, answer card with cited nodes; shows ⚡/☁️; disabled state with reason for guests when cloud is needed. |
 | `GraphView` | Story graph (Cytoscape.js). Node shapes: event = circle, claim = rounded square, entity = hexagon. Color by community (max 6 hues, then grey). Click node → side sheet with details. Keyboard: arrows move focus between nodes. |
@@ -107,7 +107,7 @@ Rules: no horizontal scroll; everything fits 360px; primary action always visibl
 ### Website
 - **Home:** one input ("Paste a news link or text"), example chips with 3 seeded stories, short explainer of how it works (3 steps), install-extension CTA.
 - **Result** (`/check/:id`): same structure as side panel, wider (max-w-3xl).
-- **Explainer** (`/story/:storyId`): two-column ≥1024px (content max-w-2xl + sticky right rail with Timeline mini-map & sources); single column below. Section order: What changed → Background → Bigger picture → Timeline → Known vs disputed → Glossary → Ask about this story → Story graph.
+- **Explainer** (`/story/:storyId`): two-column ≥1024px (content max-w-2xl + sticky right rail with the story map; sources live in the Timeline); single column below. Section order: What changed → Background → Bigger picture → Timeline → Known vs disputed → Glossary → Ask about this story → Story graph.
 - **Followed** (`/following`): list of stories with status badge, "updated 2 h ago", unread dot.
 - Max content width 72ch for reading text.
 

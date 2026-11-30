@@ -35,6 +35,7 @@ RC_DEFAULTS: dict = {
     "context_tokens_cloud": 8000,
     "story_match_threshold": 0.82,
     "story_match_cosine": 0.88,
+    "story_related_cosine": 0.80,
     "entity_merge_threshold": 0.9,
 }
 

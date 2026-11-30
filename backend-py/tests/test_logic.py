@@ -8,7 +8,7 @@ from app.ai.schemas import CheckAndExtract, CheckResult, ExplainerOutput
 from app.graphrag.claims import fact_key, norm_name
 from app.graphrag.communities import stable_ids
 from app.graphrag.context import diff_claims, parse_context
-from app.graphrag.ingest import story_match_score, version_claim
+from app.graphrag.ingest import same_thread, story_match_score, version_claim
 from app.graphrag.search import rank_and_pack, search_score
 from app.graphrag.text import canonical_url, url_hash
 
@@ -58,6 +58,21 @@ def test_claim_versioning(known, value, as_of, disputed, want):
 )
 def test_story_match_thresholds(cos, query, story, ok):
     assert story_match_score(cos, query, story, CFG)[1] is ok
+
+
+@pytest.mark.parametrize(
+    "cos,query,story,ok",
+    [
+        (0.81, ["nvidia", "jensen huang"], ["nvidia", "tsmc"], True),  # same main subject, related story
+        (0.79, ["nvidia"], ["nvidia"], False),  # too far apart
+        (0.85, ["amd"], ["nvidia", "tsmc"], False),  # no shared main name
+        (0.85, ["tsmc", "apple", "intel", "nvidia"], ["nvidia"], False),  # only the article's 4th name: not its main subject
+        (0.85, ["nvidia"], ["a", "b", "c", "d", "e", "nvidia"], False),  # only a minor name of the story
+        (0.95, [], ["nvidia"], False),  # no names: the first pass (cosine alone) decides
+    ],
+)
+def test_same_thread(cos, query, story, ok):
+    assert same_thread(cos, query, story, CFG) is ok
 
 
 NODES = [

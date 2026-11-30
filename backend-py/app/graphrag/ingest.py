@@ -30,6 +30,12 @@ def story_match_score(cos: float, query_entities: list[str], story_entities: lis
     return max(score, cos if high else 0), score >= cfg["story_match_threshold"] or high
 
 
+def same_thread(cos: float, query_entities: list[str], story_entities: list[str], cfg: dict) -> bool:
+    """Looser second pass: a later article in the same thread. One of the article's first 3 names is among the
+    story's first 5 (its main subjects, kept first in entity_norms) and cosine ≥ story_related_cosine. Pure."""
+    return cos >= cfg["story_related_cosine"] and bool(set(query_entities[:3]) & set(story_entities[:5]))
+
+
 async def match_story(conn, query_vec, entity_norms: list[str], cfg: dict) -> tuple[str, float] | None:
     rows = await conn.fetch(
         "SELECT id, entity_norms, 1 - (embedding <=> $1) AS cos FROM story WHERE embedding IS NOT NULL ORDER BY embedding <=> $1 LIMIT 5",
@@ -40,7 +46,11 @@ async def match_story(conn, query_vec, entity_norms: list[str], cfg: dict) -> tu
         score, ok = story_match_score(r["cos"], entity_norms, r["entity_norms"], cfg)
         if ok and (not best or score > best[1]):
             best = (r["id"], score)
-    return best
+    if best:
+        return best
+    # No near-duplicate: join the closest story about the same main subject, so the thread stays one story.
+    related = next((r for r in rows if same_thread(r["cos"], entity_norms, r["entity_norms"], cfg)), None)
+    return (related["id"], related["cos"]) if related else None
 
 
 async def _resolve_entity(conn, type_: str, n: str, vec, threshold: float):

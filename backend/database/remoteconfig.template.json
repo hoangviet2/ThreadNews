@@ -107,6 +107,13 @@
         "value": "0.88"
       },
       "valueType": "NUMBER"
+    },
+    "story_related_cosine": {
+      "defaultValue": {
+        "value": "0.80"
+      },
+      "description": "Same-thread match: an article joins the closest story sharing a main name at this cosine or above (after the near-duplicate pass).",
+      "valueType": "NUMBER"
     }
   }
 }
