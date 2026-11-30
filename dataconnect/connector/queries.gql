@@ -67,3 +67,14 @@ query RecentStories($limit: Int!)
     entityIds
   }
 }
+
+# Story map: relations among one story's people, places and organizations (both ends in $ids).
+query EntityEdges($ids: [String!]!)
+@auth(level: USER_ANON, insecureReason: "Public graph data.") {
+  entityEdges(where: { a: { in: $ids }, b: { in: $ids } }, orderBy: [{ weight: DESC }], limit: 100) {
+    a
+    b
+    relation
+    weight
+  }
+}

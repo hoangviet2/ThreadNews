@@ -63,7 +63,7 @@ describe("diffClaims (deterministic, by claimKey)", () => {
 describe("story helpers", async () => {
   const { storyChanges, articleEventId } = await import("../src/graph/story");
   const d = demoStory("harbor-bridge")!;
-  const b = { story: d.story, events: d.events, claims: d.claims, sources: d.sources, entities: d.entities };
+  const b = { story: d.story, events: d.events, claims: d.claims, sources: d.sources, entities: d.entities, relations: [] };
   it("derives what changed from supersede chains", () => {
     expect(storyChanges(b).map((c) => `${c.oldValue}→${c.newValue}`)).toEqual(["March 3→June 10", "$4M→$11M"]);
   });

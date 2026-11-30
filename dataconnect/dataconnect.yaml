@@ -6,6 +6,8 @@ schema:
   datasource:
     postgresql:
       database: "fdcdb"
+      # The Python API adds pgvector indexes Data Connect doesn't know about: never let a deploy drop them.
+      schemaValidation: "COMPATIBLE"
       cloudSql:
         instanceId: "threadnews-fdc"
 connectorDirs: ["./connector"]

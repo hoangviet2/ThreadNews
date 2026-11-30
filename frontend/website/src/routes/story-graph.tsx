@@ -1,90 +1,101 @@
-import { useStory, type StoryBundle } from "@threadnews/shared";
+import { storyMap, useStory, type MapNode } from "@threadnews/shared";
 import { Button, EmptyState, Skeleton } from "@threadnews/shared/ui";
 import cytoscape, { type Core, type ElementDefinition } from "cytoscape";
 import { ArrowLeft, List, Network, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Link, useParams } from "react-router";
-import { isEntity, KINDS, REPLACED, ShapeIcon, type NodeKind } from "../components/graph-key";
+import { glyphUri, KINDS, REPLACED, ShapeIcon, type NodeKind } from "../components/graph-key";
 import { Container, usePageTitle } from "../components/site-chrome";
 
-type GNode = { id: string; kind: NodeKind; label: string; detail: string; status?: string };
-
-/** Story in the middle; events (by date), facts, then people/orgs/places on one ring around it. */
-type Pos = { x: number; y: number; halign: string; valign: string };
-function ringPositions(nodes: GNode[], storyId: string): Record<string, Pos> {
-  const ring = nodes.filter((n) => n.id !== storyId);
-  const r = Math.max(240, (ring.length * 120) / (2 * Math.PI));
-  const pos: Record<string, Pos> = { [storyId]: { x: 0, y: 0, halign: "center", valign: "bottom" } };
-  ring.forEach((n, i) => {
-    const a = -Math.PI / 2 + (i / ring.length) * 2 * Math.PI;
-    const [cx, cy] = [Math.cos(a), Math.sin(a)];
-    // Labels sit outside the ring, away from the lines inside it.
-    pos[n.id] = { x: r * cx, y: r * cy, halign: cx > 0.35 ? "right" : cx < -0.35 ? "left" : "center", valign: cy < -0.35 ? "top" : cy > 0.35 ? "bottom" : "center" };
-  });
+/**
+ * Fixed layout (boxes size themselves around their children): one column per event in date order; in it,
+ * each place box with its people in rows, then people with no place, then facts. Names tied to no event last.
+ */
+function columns(nodes: MapNode[]): Record<string, { x: number; y: number }> {
+  const [COL, ROW, FACT] = [130, 105, 85];
+  const pos: Record<string, { x: number; y: number }> = {};
+  const inside = (id: string | undefined) => nodes.filter((n) => n.parent === id);
+  let x0 = 0;
+  const column = (members: MapNode[]) => {
+    let y = 0;
+    let width = COL;
+    const rows = (items: MapNode[], per: number, h: number) => {
+      items.forEach((n, i) => (pos[n.id] = { x: x0 + (i % per) * COL, y: y + Math.floor(i / per) * h }));
+      if (!items.length) return;
+      y += Math.ceil(items.length / per) * h;
+      width = Math.max(width, Math.min(items.length, per) * COL);
+    };
+    for (const p of members.filter((n) => n.kind === "place")) {
+      const people = inside(p.id);
+      if (!people.length) {
+        rows([p], 1, ROW);
+        continue;
+      }
+      y += 30; // room for the place box's label
+      rows(people, 3, ROW);
+      y += 30; // and its padding
+    }
+    rows(members.filter((n) => n.kind !== "place" && n.kind !== "claim"), 3, ROW);
+    rows(members.filter((n) => n.kind === "claim"), 2, FACT);
+    x0 += width + 130;
+  };
+  for (const e of nodes.filter((n) => n.kind === "event")) {
+    const kids = inside(e.id);
+    if (kids.length) {
+      column(kids);
+    } else {
+      pos[e.id] = { x: x0, y: 0 };
+      x0 += COL + 40;
+    }
+  }
+  const loose = nodes.filter((n) => !n.parent && n.kind !== "event");
+  if (loose.length) column(loose);
   return pos;
 }
 
-function toGraph(b: StoryBundle): { nodes: GNode[]; edges: { s: string; t: string; type: string }[] } {
-  const nodes: GNode[] = [{ id: b.story.id, kind: "story", label: b.story.title, detail: b.story.summary ?? "" }];
-  const edges: { s: string; t: string; type: string }[] = [];
-  const events = [...b.events].sort((x, y) => x.date.localeCompare(y.date));
-  const claims = [...b.claims].sort((x, y) => events.findIndex((e) => e.id === x.eventId) - events.findIndex((e) => e.id === y.eventId));
-  const order: NodeKind[] = ["person", "org", "place", "thing"];
-  const entities = [...b.entities].sort((x, y) => order.indexOf(x.type) - order.indexOf(y.type));
-  for (const e of events) {
-    nodes.push({ id: e.id, kind: "event", label: e.headline, detail: `${e.date} — ${e.headline}` });
-    edges.push({ s: b.story.id, t: e.id, type: "HAS_EVENT" });
-  }
-  for (const c of claims) {
-    nodes.push({ id: c.id, kind: "claim", label: `${c.predicate}: ${c.value}`, detail: `${c.subject} — ${c.predicate} = ${c.value}${c.asOf ? ` (as of ${c.asOf})` : ""} · ${c.status}`, status: c.status });
-    if (b.events.some((e) => e.id === c.eventId)) edges.push({ s: c.eventId, t: c.id, type: "ASSERTS" });
-    if (c.supersededBy) edges.push({ s: c.supersededBy, t: c.id, type: "SUPERSEDES" });
-  }
-  for (const n of entities) {
-    nodes.push({ id: n.id, kind: n.type, label: n.name, detail: `${n.name} (${n.type})${n.description ? ` — ${n.description}` : ""}` });
-    if (b.story.entityIds.includes(n.id)) edges.push({ s: b.story.id, t: n.id, type: "MENTIONS" });
-    const name = n.name.toLowerCase();
-    for (const c of b.claims) if (c.subject.toLowerCase().includes(name) || name.includes(c.subject.toLowerCase())) edges.push({ s: c.id, t: n.id, type: "ABOUT" });
-    for (const e of b.events) if (e.headline.toLowerCase().includes(name)) edges.push({ s: e.id, t: n.id, type: "INVOLVES" });
-  }
-  return { nodes, edges };
-}
-
-/** Story graph: one ring around the story, a color and shape per kind, with a legend (DESIGN.md §5 GraphView). */
+/** Story map: event boxes hold their places and facts, place boxes hold the people there, lines relate people (DESIGN.md §5 GraphView). */
 export default function StoryGraphPage() {
   const { storyId } = useParams();
   const story = useStory(storyId);
   const [asList, setAsList] = useState(false);
-  const [selected, setSelected] = useState<GNode | null>(null);
+  const [selected, setSelected] = useState<MapNode | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const cy = useRef<Core | null>(null);
-  const graph = useMemo(() => (story.data ? toGraph(story.data) : null), [story.data]);
+  const graph = useMemo(() => (story.data ? storyMap(story.data) : null), [story.data]);
   usePageTitle(story.data ? `Story map: ${story.data.story.title}` : "Story map");
 
   useEffect(() => {
     if (!graph || asList || !box.current) return;
-    const storyId = graph.nodes[0]!.id;
-    const positions = ringPositions(graph.nodes, storyId);
     const css = getComputedStyle(document.documentElement);
     const fg = css.getPropertyValue("--tn-fg").trim() || "#202124";
+    const muted = css.getPropertyValue("--tn-muted").trim() || "#5F6368";
     const line = css.getPropertyValue("--tn-border").trim() || "#DADCE0";
     const bg = css.getPropertyValue("--tn-surface-2").trim() || "#F8F9FA";
+    const pin = glyphUri("place", KINDS.place.color);
+    const short = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
     const elements: ElementDefinition[] = [
-      ...graph.nodes.map((n) => ({ data: { id: n.id, label: n.label.length > 32 ? `${n.label.slice(0, 30)}…` : n.label, color: n.status === "superseded" ? REPLACED : KINDS[n.kind].color, shape: KINDS[n.kind].shape, kind: n.kind, halign: positions[n.id]!.halign, valign: positions[n.id]!.valign, status: n.status ?? "" } })),
-      // Everything on the map belongs to the story: its own links (to every event and name) would only draw spokes.
-      ...graph.edges.filter((e) => e.s !== storyId).map((e, i) => ({ data: { id: `x${i}`, source: e.s, target: e.t, type: e.type } })),
+      ...graph.nodes.map((n) => ({
+        data: { id: n.id, parent: n.parent, label: short(n.label, n.kind === "event" ? 60 : 32), color: n.status === "superseded" ? REPLACED : KINDS[n.kind].color, shape: KINDS[n.kind].shape, kind: n.kind, status: n.status ?? "" },
+      })),
+      ...graph.edges.map((e, i) => ({ data: { id: `x${i}`, source: e.s, target: e.t, type: e.type, label: e.label, co: e.type === "RELATED_TO" && !e.label ? 1 : 0 } })),
     ];
     const inst = cytoscape({
       container: box.current,
       elements,
-      layout: { name: "preset", positions: Object.fromEntries(Object.entries(positions).map(([id, p]) => [id, { x: p.x, y: p.y }])), fit: true, padding: 48, animate: false } as cytoscape.LayoutOptions,
+      layout: { name: "preset", positions: columns(graph.nodes), fit: true, padding: 40, animate: false } as cytoscape.LayoutOptions,
       style: [
-        { selector: "node", style: { "background-color": "data(color)", shape: "data(shape)" as never, label: "data(label)", color: fg, "font-size": 13, "font-family": "Inter Variable, Inter, sans-serif", "text-valign": "data(valign)" as never, "text-halign": "data(halign)" as never, "text-margin-y": 0, "text-margin-x": 0, "text-wrap": "wrap", "text-max-width": "110px", "text-background-color": bg, "text-background-opacity": 0.9, "text-background-padding": "2px", "min-zoomed-font-size": 8, width: 22, height: 22 } },
-        { selector: 'node[kind = "story"]', style: { width: 40, height: 40, "font-weight": "bold", "font-size": 15, "text-max-width": "200px" } },
+        { selector: "node", style: { "background-color": "data(color)", shape: "data(shape)" as never, label: "data(label)", color: fg, "font-size": 12, "font-family": "Inter Variable, Inter, sans-serif", "text-valign": "bottom", "text-halign": "center", "text-margin-y": 4, "text-wrap": "wrap", "text-max-width": "120px", "text-background-color": bg, "text-background-opacity": 0.9, "text-background-padding": "2px", "min-zoomed-font-size": 8, width: 20, height: 20 } },
+        { selector: 'node[kind = "person"]', style: { shape: "ellipse", width: 30, height: 30, "background-image": glyphUri("person", "#FFFFFF"), "background-width": "62%", "background-height": "62%" } },
+        { selector: 'node[kind = "place"]:childless', style: { "background-opacity": 0, "background-image": pin, "background-width": "100%", "background-height": "100%", width: 26, height: 26 } },
+        // Boxes: label on top, a tinted fill in the kind's color.
+        { selector: ":parent", style: { shape: "round-rectangle", "text-valign": "top", "text-margin-y": -4, "text-max-width": "170px", "font-weight": 600, padding: "18px", "background-opacity": 0.07, "border-width": 1.5, "border-color": "data(color)" } },
+        { selector: 'node[kind = "place"]:parent', style: { "border-style": "dashed", "background-opacity": 0.1, "background-image": pin, "background-width": "15px", "background-height": "15px", "background-position-x": "5px", "background-position-y": "5px" } },
         { selector: 'node[status = "superseded"]', style: { "border-width": 2, "border-style": "dashed", "border-color": "#5F6368" } },
         { selector: 'node[status = "disputed"]', style: { "border-width": 3, "border-color": fg } },
-        { selector: "edge", style: { width: 1.25, "line-color": line, "curve-style": "straight", opacity: 0.7 } },
-        { selector: 'edge[type = "MENTIONS"]', style: { "line-style": "dotted", opacity: 0.6 } },
+        { selector: "edge", style: { width: 1.25, "line-color": line, "curve-style": "bezier", label: "data(label)", color: muted, "font-size": 10, "text-rotation": "autorotate", "text-background-color": bg, "text-background-opacity": 0.9, "text-background-padding": "1px" } },
+        // Arcs: people often share a row, and a straight line would run through them and hide its label.
+        { selector: 'edge[type = "RELATED_TO"]', style: { width: 2, "line-color": KINDS.person.color, opacity: 0.8, "curve-style": "unbundled-bezier", "control-point-distances": [-45] as never, "control-point-weights": [0.5] as never, color: fg, "font-size": 11 } },
+        { selector: "edge[co = 1]", style: { width: 1.25, "line-style": "dotted", opacity: 0.5 } },
         { selector: 'edge[type = "SUPERSEDES"]', style: { "line-style": "dashed", "target-arrow-shape": "triangle", "target-arrow-color": line } },
         { selector: "node:selected", style: { "border-width": 4, "border-color": "#1A73E8" } },
       ],
@@ -133,32 +144,18 @@ export default function StoryGraphPage() {
             <ArrowLeft size={14} aria-hidden /> Back to the story
           </Link>
           <h1 className="m-0 text-2xl font-bold">Story map</h1>
+          <p className="m-0 text-sm text-fg-2">{story.data.story.title}</p>
         </div>
         <Button variant="quiet" size="sm" aria-pressed={asList} onClick={() => (setAsList((v) => !v), setSelected(null))}>
           {asList ? <Network size={16} aria-hidden /> : <List size={16} aria-hidden />}
           {asList ? "View as map" : "View as list"}
         </Button>
       </div>
-      <Legend kinds={[...new Set(graph.nodes.map((n) => n.kind))]} replaced={graph.nodes.some((n) => n.status === "superseded")} disputed={graph.nodes.some((n) => n.status === "disputed")} />
+      <Legend kinds={[...new Set(graph.nodes.map((n) => n.kind))]} related={graph.edges.some((e) => e.type === "RELATED_TO")} replaced={graph.nodes.some((n) => n.status === "superseded")} disputed={graph.nodes.some((n) => n.status === "disputed")} />
 
       <div className="relative">
         {asList ? (
-          <div className="grid gap-6 sm:grid-cols-3">
-            {(["event", "claim", "entity"] as const).map((k) => (
-              <section key={k} className="flex flex-col gap-2">
-                <h2 className="m-0 text-sm font-semibold">{k === "event" ? "Events" : k === "claim" ? "Facts" : "People, places and organizations"}</h2>
-                <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
-                  {graph.nodes
-                    .filter((n) => (k === "entity" ? isEntity(n.kind) : n.kind === k))
-                    .map((n) => (
-                      <li key={n.id} className={n.status === "superseded" ? "text-muted line-through" : undefined}>
-                        {n.detail}
-                      </li>
-                    ))}
-                </ul>
-              </section>
-            ))}
-          </div>
+          <GroupedList nodes={graph.nodes} relations={graph.edges.filter((e) => e.type === "RELATED_TO")} />
         ) : (
           <div
             ref={box}
@@ -177,7 +174,7 @@ export default function StoryGraphPage() {
                 <X size={16} aria-hidden />
               </button>
             </div>
-            <p className="m-0 text-sm text-fg">{selected.detail}</p>
+            <p className="m-0 text-sm whitespace-pre-line text-fg">{selected.detail}</p>
           </aside>
         )}
       </div>
@@ -186,9 +183,10 @@ export default function StoryGraphPage() {
 }
 
 /** What each color and shape means; only the kinds this story has. */
-function Legend({ kinds, replaced, disputed }: { kinds: NodeKind[]; replaced: boolean; disputed: boolean }) {
+function Legend({ kinds, related, replaced, disputed }: { kinds: NodeKind[]; related: boolean; replaced: boolean; disputed: boolean }) {
   const order = Object.keys(KINDS) as NodeKind[];
   return (
+    <div className="flex flex-col gap-2">
     <ul aria-label="Map key" className="m-0 flex list-none flex-wrap gap-x-5 gap-y-2 p-0 text-[13px] text-fg-2">
       {order
         .filter((k) => kinds.includes(k))
@@ -210,6 +208,99 @@ function Legend({ kinds, replaced, disputed }: { kinds: NodeKind[]; replaced: bo
           Disputed fact
         </li>
       )}
+      {related && (
+        <li className="flex items-center gap-1.5">
+          <svg width="18" height="14" viewBox="0 0 18 14" aria-hidden className="shrink-0">
+            <line x1="1" y1="7" x2="17" y2="7" stroke={KINDS.person.color} strokeWidth="2" />
+          </svg>
+          How people are related
+        </li>
+      )}
+    </ul>
+    <p className="m-0 text-[13px] text-muted">Each event box holds its places and facts; each place holds the people there.</p>
+    </div>
+  );
+}
+
+/** The map as nested lists (same grouping): event → place → people, then the relations. */
+function GroupedList({ nodes, relations }: { nodes: MapNode[]; relations: { s: string; t: string; label: string }[] }) {
+  const name = (id: string) => nodes.find((n) => n.id === id)?.label ?? id;
+  const loose = entitiesIn(nodes, undefined);
+  return (
+    <div className="grid gap-6 sm:grid-cols-3">
+      <section className="flex flex-col gap-2 sm:col-span-2">
+        <h2 className="m-0 text-sm font-semibold">Events, places and people</h2>
+        <ul className="m-0 flex list-none flex-col gap-3 p-0 text-sm">
+          {nodes
+            .filter((n) => n.kind === "event")
+            .map((e) => (
+              <li key={e.id}>
+                <span className="font-semibold">{e.label}</span>
+                <Entities nodes={nodes} parent={e.id} />
+                <ul className="m-0 flex list-none flex-col gap-1 pl-5 text-fg-2">
+                  {nodes
+                    .filter((n) => n.kind === "claim" && n.parent === e.id)
+                    .map((c) => (
+                      <li key={c.id} className={c.status === "superseded" ? "text-muted line-through" : undefined}>
+                        {c.detail}
+                      </li>
+                    ))}
+                </ul>
+              </li>
+            ))}
+          {loose.length > 0 && (
+            <li>
+              <span className="font-semibold">Not tied to one event</span>
+              <ul className="m-0 flex list-none flex-col gap-1 py-1 pl-5">
+                {loose.map((n) => (
+                  <li key={n.id}>
+                    <span className="inline-flex items-center gap-1.5">
+                      <ShapeIcon kind={n.kind as NodeKind} size={13} />
+                      {n.label}
+                    </span>
+                    {n.kind === "place" && <Entities nodes={nodes} parent={n.id} />}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          )}
+        </ul>
+      </section>
+      <section className="flex flex-col gap-2">
+        <h2 className="m-0 text-sm font-semibold">How people are related</h2>
+        {relations.length ? (
+          <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
+            {relations.map((r) => (
+              <li key={`${r.s}|${r.t}`}>
+                {name(r.s)} — <span className="text-fg-2">{r.label || "mentioned together"}</span> — {name(r.t)}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="m-0 text-sm text-muted">No relations recorded yet.</p>
+        )}
+      </section>
+    </div>
+  );
+}
+
+const entitiesIn = (nodes: MapNode[], parent: string | undefined) => nodes.filter((n) => n.parent === parent && n.kind !== "event" && n.kind !== "claim");
+
+/** People, places and organizations directly inside `parent`; a place lists the people in it. */
+function Entities({ nodes, parent }: { nodes: MapNode[]; parent: string }) {
+  const items = entitiesIn(nodes, parent);
+  if (!items.length) return null;
+  return (
+    <ul className="m-0 flex list-none flex-col gap-1 py-1 pl-5">
+      {items.map((n) => (
+        <li key={n.id}>
+          <span className="inline-flex items-center gap-1.5">
+            <ShapeIcon kind={n.kind as NodeKind} size={13} />
+            {n.label}
+          </span>
+          {n.kind === "place" && <Entities nodes={nodes} parent={n.id} />}
+        </li>
+      ))}
     </ul>
   );
 }

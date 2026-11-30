@@ -11,6 +11,7 @@ This README will guide you through the process of using the generated JavaScript
   - [*StoryBundle*](#storybundle)
   - [*EntitiesByIds*](#entitiesbyids)
   - [*RecentStories*](#recentstories)
+  - [*EntityEdges*](#entityedges)
 - [**Mutations**](#mutations)
 
 # Accessing the connector
@@ -447,6 +448,120 @@ console.log(data.stories);
 executeQuery(ref).then((response) => {
   const data = response.data;
   console.log(data.stories);
+});
+```
+
+## EntityEdges
+You can execute the `EntityEdges` query using the following action shortcut function, or by calling `executeQuery()` after calling the following `QueryRef` function, both of which are defined in [dataconnect-sdk/index.d.ts](./index.d.ts):
+```typescript
+entityEdges(vars: EntityEdgesVariables, options?: ExecuteQueryOptions): QueryPromise<EntityEdgesData, EntityEdgesVariables>;
+
+interface EntityEdgesRef {
+  ...
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: EntityEdgesVariables): QueryRef<EntityEdgesData, EntityEdgesVariables>;
+}
+export const entityEdgesRef: EntityEdgesRef;
+```
+You can also pass in a `DataConnect` instance to the action shortcut function or `QueryRef` function.
+```typescript
+entityEdges(dc: DataConnect, vars: EntityEdgesVariables, options?: ExecuteQueryOptions): QueryPromise<EntityEdgesData, EntityEdgesVariables>;
+
+interface EntityEdgesRef {
+  ...
+  (dc: DataConnect, vars: EntityEdgesVariables): QueryRef<EntityEdgesData, EntityEdgesVariables>;
+}
+export const entityEdgesRef: EntityEdgesRef;
+```
+
+If you need the name of the operation without creating a ref, you can retrieve the operation name by calling the `operationName` property on the entityEdgesRef:
+```typescript
+const name = entityEdgesRef.operationName;
+console.log(name);
+```
+
+### Variables
+The `EntityEdges` query requires an argument of type `EntityEdgesVariables`, which is defined in [dataconnect-sdk/index.d.ts](./index.d.ts). It has the following fields:
+
+```typescript
+export interface EntityEdgesVariables {
+  ids: string[];
+}
+```
+### Return Type
+Recall that executing the `EntityEdges` query returns a `QueryPromise` that resolves to an object with a `data` property.
+
+The `data` property is an object of type `EntityEdgesData`, which is defined in [dataconnect-sdk/index.d.ts](./index.d.ts). It has the following fields:
+```typescript
+export interface EntityEdgesData {
+  entityEdges: ({
+    a: string;
+    b: string;
+    relation: string;
+    weight: number;
+  } & EntityEdge_Key)[];
+}
+```
+### Using `EntityEdges`'s action shortcut function
+
+```typescript
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, entityEdges, EntityEdgesVariables } from '@threadnews/dataconnect';
+
+// The `EntityEdges` query requires an argument of type `EntityEdgesVariables`:
+const entityEdgesVars: EntityEdgesVariables = {
+  ids: ..., 
+};
+
+// Call the `entityEdges()` function to execute the query.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await entityEdges(entityEdgesVars);
+// Variables can be defined inline as well.
+const { data } = await entityEdges({ ids: ..., });
+
+// You can also pass in a `DataConnect` instance to the action shortcut function.
+const dataConnect = getDataConnect(connectorConfig);
+const { data } = await entityEdges(dataConnect, entityEdgesVars);
+
+console.log(data.entityEdges);
+
+// Or, you can use the `Promise` API.
+entityEdges(entityEdgesVars).then((response) => {
+  const data = response.data;
+  console.log(data.entityEdges);
+});
+```
+
+### Using `EntityEdges`'s `QueryRef` function
+
+```typescript
+import { getDataConnect, executeQuery } from 'firebase/data-connect';
+import { connectorConfig, entityEdgesRef, EntityEdgesVariables } from '@threadnews/dataconnect';
+
+// The `EntityEdges` query requires an argument of type `EntityEdgesVariables`:
+const entityEdgesVars: EntityEdgesVariables = {
+  ids: ..., 
+};
+
+// Call the `entityEdgesRef()` function to get a reference to the query.
+const ref = entityEdgesRef(entityEdgesVars);
+// Variables can be defined inline as well.
+const ref = entityEdgesRef({ ids: ..., });
+
+// You can also pass in a `DataConnect` instance to the `QueryRef` function.
+const dataConnect = getDataConnect(connectorConfig);
+const ref = entityEdgesRef(dataConnect, entityEdgesVars);
+
+// Call `executeQuery()` on the reference to execute the query.
+// You can use the `await` keyword to wait for the promise to resolve.
+const { data } = await executeQuery(ref);
+
+console.log(data.entityEdges);
+
+// Or, you can use the `Promise` API.
+executeQuery(ref).then((response) => {
+  const data = response.data;
+  console.log(data.entityEdges);
 });
 ```
 

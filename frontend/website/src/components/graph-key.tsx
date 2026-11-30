@@ -11,11 +11,25 @@ export const KINDS: Record<NodeKind, { color: string; shape: string; label: stri
   thing: { color: "#F538A0", shape: "rhomboid", label: "Other things", one: "other thing" },
 };
 export const REPLACED = "#9AA0A6";
+
+/** People are an avatar, places a pin (lucide `user-round` / `map-pin`, 24×24 stroke glyphs). */
+const GLYPHS: Partial<Record<NodeKind, string>> = {
+  person: '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
+  place: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+};
+/** The glyph as an image for the map canvas (a data URI: bundled, nothing fetched). */
+export const glyphUri = (kind: "person" | "place", color: string) =>
+  `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[kind]}</svg>`)}`;
 export const isEntity = (k: NodeKind) => k === "person" || k === "org" || k === "place" || k === "thing";
 
-/** Small SVG of a node shape, for the legend and the story page's mini map. */
+/** Small SVG of a node shape (avatar / pin for people and places), for the legend and the list view. */
 export function ShapeIcon({ kind, size = 14, color, dashed = false, ring = false }: { kind: NodeKind; size?: number; color?: string; dashed?: boolean; ring?: boolean }) {
   const fill = color ?? KINDS[kind].color;
+  const glyph = GLYPHS[kind];
+  if (glyph)
+    return (
+      <svg width={size + 2} height={size + 2} viewBox="0 0 24 24" fill="none" stroke={fill} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0" dangerouslySetInnerHTML={{ __html: glyph }} />
+    );
   const stroke = dashed ? { stroke: "#5F6368", strokeWidth: 1.5, strokeDasharray: "2 1.5" } : ring ? { stroke: "var(--tn-fg)", strokeWidth: 2 } : {};
   const poly = (n: number, rot = -Math.PI / 2) =>
     Array.from({ length: n }, (_, i) => {

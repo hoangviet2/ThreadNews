@@ -3,10 +3,10 @@
  * dataconnect/connector/queries.gql (no quota); clients never write the graph (hard rule 7).
  */
 import type { FirebaseApp } from "firebase/app";
-import { ClaimDoc, EntityDoc, EventDoc, SourceDoc, StoryDoc } from "../schemas";
+import { ClaimDoc, EntityDoc, EntityEdgeDoc, EventDoc, SourceDoc, StoryDoc } from "../schemas";
 import { demoStories, demoStory } from "../demo/data";
 
-export type StoryBundle = { story: StoryDoc; events: EventDoc[]; claims: ClaimDoc[]; sources: SourceDoc[]; entities: EntityDoc[] };
+export type StoryBundle = { story: StoryDoc; events: EventDoc[]; claims: ClaimDoc[]; sources: SourceDoc[]; entities: EntityDoc[]; relations: EntityEdgeDoc[] };
 export type StorySource = {
   getStory(storyId: string): Promise<StoryBundle | null>;
   /** Most recently updated stories (homepage). One query. */
@@ -16,7 +16,7 @@ export type StorySource = {
 export const demoStorySource: StorySource = {
   async getStory(id) {
     const d = demoStory(id);
-    return d ? { story: d.story, events: d.events, claims: d.claims, sources: d.sources, entities: d.entities } : null;
+    return d ? { story: d.story, events: d.events, claims: d.claims, sources: d.sources, entities: d.entities, relations: [] } : null;
   },
   async recent(n) {
     return demoStories().map((d) => d.story).slice(0, n);
@@ -42,13 +42,17 @@ export function createSqlStorySource(app: FirebaseApp): StorySource {
       const [story] = parseAll(StoryDoc, data.story ? [data.story] : []);
       if (!story) return null;
       const ids = story.entityIds.slice(0, 30);
-      const entities = ids.length ? (await q.entitiesByIds(dc, { ids })).data.entities : [];
+      // One round trip for both: the story's entities and the relations among them (story map).
+      const [entities, relations] = ids.length
+        ? await Promise.all([q.entitiesByIds(dc, { ids }).then((r) => r.data.entities), q.entityEdges(dc, { ids }).then((r) => r.data.entityEdges, () => [])])
+        : [[], []];
       return {
         story,
         events: parseAll(EventDoc, data.events),
         claims: parseAll(ClaimDoc, data.claims),
         sources: parseAll(SourceDoc, data.sources),
         entities: parseAll(EntityDoc, entities),
+        relations: parseAll(EntityEdgeDoc, relations),
       };
     },
     async recent(n) {

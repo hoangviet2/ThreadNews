@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { getOnDeviceStatus, type OnDeviceStatus } from "../ai/ondevice";
 import { initialFlowState, runCheckFlow, type FlowInput, type FlowState } from "../flow/check-flow";
 import { utcDay } from "../format";
-import type { ApiError, AskCitation, Explainer, Inference, Me, Tier, Usage } from "../schemas";
+import type { ApiError, Explainer, Inference, Me, Tier, Usage } from "../schemas";
 import { usePlatform, useSettings, type AuthUser } from "./platform";
 
 /* ---------- auth ---------- */
@@ -214,29 +214,19 @@ export type AskResult = {
   upgradeForGlobal?: boolean;
 };
 
-function citationLabel(c: AskCitation): { label: string; href?: string } {
-  return "nodeId" in c ? { label: c.label } : { label: new URL(c.sourceUrl).hostname.replace(/^www\./, ""), href: c.sourceUrl };
-}
-
 export function useAsk(storyId: string | null | undefined) {
   const { ai, api, config } = usePlatform();
   const { tier } = useAuth();
-  const patchUsage = usePatchUsage();
   const [, bumpRuns] = useDeviceRuns();
 
   return useMutation<AskResult, ApiError, string>({
     mutationFn: async (question) => {
       if (!storyId) throw { code: "not_found", message: "Check a story first.", status: 404 } satisfies ApiError;
       const route = config.enable_global_search ? await ai.askRoute(question) : "local";
-
-      if (route === "global" && tier === "member") {
-        const r = await api.ask({ storyId, question, mode: "global" });
-        if (!r.ok) throw r.error;
-        patchUsage(r.data.usage);
-        return { answer: r.data.answer, citations: r.data.citations.map(citationLabel), inference: "cloud", mode: "global", confident: true };
-      }
-
-      const ret = await api.retrieve({ mode: "local", headline: "", claims: [], entities: [], question, storyId, budget: "device" });
+      // Both modes: the backend graph supplies the context (one story's subgraph, or community summaries
+      // for bigger-picture questions), Firebase AI Logic answers it on-device first (CLAUDE.md hard rule 2).
+      const mode = route === "global" && tier === "member" ? "global" : "local";
+      const ret = await api.retrieve({ mode, headline: "", claims: [], entities: [], question, storyId, budget: "device" });
       if (!ret.ok) throw ret.error;
       const r = await ai.askLocal(question, ret.data.context ?? "");
       if (r.inference === "on_device") bumpRuns();
@@ -244,7 +234,7 @@ export function useAsk(storyId: string | null | undefined) {
         answer: r.value.answer,
         citations: r.value.citations.map((id) => ({ label: id })),
         inference: r.inference,
-        mode: "local",
+        mode,
         confident: r.value.confident,
         upgradeForGlobal: route === "global" && tier === "guest",
       };

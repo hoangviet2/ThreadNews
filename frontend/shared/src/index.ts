@@ -9,6 +9,7 @@ export * from "./ai/ondevice";
 export * from "./ai/heuristic";
 export * from "./graph/context";
 export * from "./graph/story";
+export * from "./graph/story-map";
 export * from "./api/client";
 export * from "./demo/api";
 export * from "./demo/data";

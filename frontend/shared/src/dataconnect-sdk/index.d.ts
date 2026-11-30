@@ -45,6 +45,19 @@ export interface EntityEdge_Key {
   __typename?: 'EntityEdge_Key';
 }
 
+export interface EntityEdgesData {
+  entityEdges: ({
+    a: string;
+    b: string;
+    relation: string;
+    weight: number;
+  } & EntityEdge_Key)[];
+}
+
+export interface EntityEdgesVariables {
+  ids: string[];
+}
+
 export interface Entity_Key {
   id: string;
   __typename?: 'Entity_Key';
@@ -191,4 +204,16 @@ export const recentStoriesRef: RecentStoriesRef;
 
 export function recentStories(vars: RecentStoriesVariables, options?: ExecuteQueryOptions): QueryPromise<RecentStoriesData, RecentStoriesVariables>;
 export function recentStories(dc: DataConnect, vars: RecentStoriesVariables, options?: ExecuteQueryOptions): QueryPromise<RecentStoriesData, RecentStoriesVariables>;
+
+interface EntityEdgesRef {
+  /* Allow users to create refs without passing in DataConnect */
+  (vars: EntityEdgesVariables): QueryRef<EntityEdgesData, EntityEdgesVariables>;
+  /* Allow users to pass in custom DataConnect instances */
+  (dc: DataConnect, vars: EntityEdgesVariables): QueryRef<EntityEdgesData, EntityEdgesVariables>;
+  operationName: string;
+}
+export const entityEdgesRef: EntityEdgesRef;
+
+export function entityEdges(vars: EntityEdgesVariables, options?: ExecuteQueryOptions): QueryPromise<EntityEdgesData, EntityEdgesVariables>;
+export function entityEdges(dc: DataConnect, vars: EntityEdgesVariables, options?: ExecuteQueryOptions): QueryPromise<EntityEdgesData, EntityEdgesVariables>;
 

@@ -50,6 +50,15 @@ export const EntityDoc = z.object({
 });
 export type EntityDoc = z.infer<typeof EntityDoc>;
 
+/** Relation between two entities (Postgres `entity_edge`): a named relation from extraction, or "co-mentioned". */
+export const EntityEdgeDoc = z.object({
+  a: z.string(),
+  b: z.string(),
+  relation: z.string(),
+  weight: z.number(),
+});
+export type EntityEdgeDoc = z.infer<typeof EntityEdgeDoc>;
+
 export const SourceDoc = z.object({
   id: z.string(),
   url: z.string(),
