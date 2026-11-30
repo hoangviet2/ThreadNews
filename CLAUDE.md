@@ -10,7 +10,7 @@ Built for the #BuildHybridAI hackathon (Firebase AI Logic hybrid inference). **D
 - **Case A — still current:** brief, sources, Follow.
 - **Case B — moved on:** a fact in the article was revised, contradicted or overtaken. Show "what changed" and a full explainer.
 - **On-device first** (Gemini Nano via Firebase AI Logic `PREFER_ON_DEVICE`); cloud + Google Search only when needed; a **knowledge graph + GraphRAG** remembers every story.
-- Architecture diagram with numbered flow: `docs/architecture.svg`. All docs live in `docs/` (index below).
+- Architecture diagram with numbered flow: `docs/architecture.svg`. `README.md` (repo root) is the judge-facing overview; all other docs live in `docs/` (index below).
 
 ## Repo map
 
@@ -23,7 +23,7 @@ dataconnect               SQL Connect: schema/schema.gql (Postgres tables, the g
 backend/database          firestore.rules (check history), remoteconfig.template.json, rules tests
 backend/server            Previous API (Hono, Cloud Functions), unused since 2026-11-29; still holds scripts/seed.mjs (the seeding script)
 backend/graphRAG          Previous GraphRAG library (TypeScript, Firestore), unused
-docs/                     All docs (see index below)
+docs/                     All other docs (see index below); README.md stays at the root
 ```
 
 ## Commands
@@ -89,7 +89,6 @@ Same project as Firebase (`threadnews-4c8bd`). Live: API on Compute Engine `thre
 
 | Doc | Read when |
 |---|---|
-| `README.md` | Project overview, judge install |
 | `ARCHITECTURE.md` + `architecture.svg` | Understanding the system: what runs where, data model, auth & quotas, security, cost |
 | `DEVELOPMENT.md` | Run locally, env, tests, deploys, Remote Config |
 | `API.md` | Adding/changing endpoints, calling the API |
@@ -102,7 +101,7 @@ Same project as Firebase (`threadnews-4c8bd`). Live: API on Compute Engine `thre
 
 ## Skills & tooling
 
-Shared for all contributors via `.claude/settings.json` and `.claude/skills/`. First-time setup: `./scripts/setup-claude.sh` (see README → Contributor setup).
+Shared for all contributors via `.claude/settings.json` and `.claude/skills/`. First-time setup: `./scripts/setup-claude.sh` (see `docs/DEVELOPMENT.md` → Contributor setup).
 
 **Precedence:** `docs/DESIGN.md` is the source of truth for colors (Chrome palette), font (Inter) and components. frontend-design and Apple HIG skills give principles only; if they conflict with DESIGN.md, DESIGN.md wins. Repo docs (docs/*) win over generic Firebase skills (e.g. the API is `backend-py` on a Compute Engine VM, not App Hosting).
 

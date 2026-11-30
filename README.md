@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../frontend/website/public/favicon.svg" alt="ThreadNews logo" width="120" height="120">
+  <img src="frontend/website/public/favicon.svg" alt="ThreadNews logo" width="120" height="120">
 </p>
 
 <h1 align="center">ThreadNews</h1>
@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="../LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/%23BuildHybridAI-2026-4285F4" alt="Built for #BuildHybridAI 2026">
   <img src="https://img.shields.io/badge/Firebase-AI%20Logic%20hybrid-FFCA28" alt="Firebase AI Logic hybrid inference">
   <img src="https://img.shields.io/badge/On--device-Gemini%20Nano-34A853" alt="On-device: Gemini Nano">
@@ -72,14 +72,14 @@ Two clients, one backend:
 | Check a new story | **Cloud** (Gemini + Google Search grounding) via our API | Needs fresh world knowledge |
 | Explainer, cloud Q&A | **Cloud** with GraphRAG context | Long context + search |
 
-- Firebase **AI Logic** with `InferenceMode.PREFER_ON_DEVICE` in both clients ([`frontend/shared/src/ai`](../frontend/shared/src/ai)); cloud fallback `gemini-3.5-flash-lite`.
+- Firebase **AI Logic** with `InferenceMode.PREFER_ON_DEVICE` in both clients ([`frontend/shared/src/ai`](frontend/shared/src/ai)); cloud fallback `gemini-3.5-flash-lite`.
 - Every expensive cloud call (grounded check, explainer, embeddings) goes through our API, so per-user daily quotas can be enforced.
 - Structured output everywhere: JSON schemas generated from Zod, validated on the way back. Grounded results always show Google Search suggestions and sources.
-- Details: [PROMPTS.md](PROMPTS.md), [GRAPHRAG.md](GRAPHRAG.md).
+- Details: [PROMPTS.md](docs/PROMPTS.md), [GRAPHRAG.md](docs/GRAPHRAG.md).
 
 ### Claude is for coding, not in the product
 
-The product's AI is **Gemini only** (Nano on-device, Gemini on Vertex AI in the cloud). We used **Claude Code** as our coding assistant; [`CLAUDE.md`](../CLAUDE.md) and `.claude/skills/` are its project guide.
+The product's AI is **Gemini only** (Nano on-device, Gemini on Vertex AI in the cloud). We used **Claude Code** as our coding assistant; [`CLAUDE.md`](CLAUDE.md) and `.claude/skills/` are its project guide.
 
 ---
 
@@ -87,7 +87,7 @@ The product's AI is **Gemini only** (Nano on-device, Gemini on Vertex AI in the 
 
 ### Architecture
 
-![ThreadNews architecture](architecture.svg)
+![ThreadNews architecture](docs/architecture.svg)
 
 | Piece | Tech | Runs on |
 |---|---|---|
@@ -101,7 +101,7 @@ The product's AI is **Gemini only** (Nano on-device, Gemini on Vertex AI in the 
 | Config | Remote Config (models, limits, thresholds) | Firebase |
 | Server AI | Gemini on Vertex AI + Google Search grounding, `gemini-embedding-2` | Google Cloud |
 
-Full write-up: [ARCHITECTURE.md](ARCHITECTURE.md) · decisions: [DECISIONS.md](DECISIONS.md) · API contract: [API.md](API.md) ([live docs](https://threadnewsapi.136-67-251-179.sslip.io/docs)).
+Full write-up: [ARCHITECTURE.md](docs/ARCHITECTURE.md) · decisions: [DECISIONS.md](docs/DECISIONS.md) · API contract: [API.md](docs/API.md) ([live docs](https://threadnewsapi.136-67-251-179.sslip.io/docs)).
 
 ### Security & privacy
 
@@ -145,7 +145,7 @@ pnpm dev          # website on :5173 (leave Firebase vars empty for demo mode)
 pnpm dev:ext      # extension (WXT, loads unpacked)
 ```
 
-API, env variables, deploys and Remote Config: [DEVELOPMENT.md](DEVELOPMENT.md).
+API, env variables, deploys and Remote Config: [DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ---
 
@@ -169,7 +169,7 @@ API, env variables, deploys and Remote Config: [DEVELOPMENT.md](DEVELOPMENT.md).
 
 - **Viet (Ben) Hoang** · [@hoangviet2](https://github.com/hoangviet2)
 
-Licensed under the [MIT License](../LICENSE).
+Licensed under the [MIT License](LICENSE).
 
 ---
 
