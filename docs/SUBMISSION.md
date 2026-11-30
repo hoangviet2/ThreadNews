@@ -64,7 +64,7 @@ Record on a machine with Nano available (check `chrome://on-device-internals`). 
 Website: https://threadnews-prod.web.app  (works in any desktop Chrome; on-device AI needs Chrome 148+ and capable hardware, otherwise cloud fallback)
 Extension: https://github.com/<org>/threadnews/releases/latest → threadnews-extension.zip
   chrome://extensions → Developer mode → Load unpacked → select unzipped folder
-  Open any news article → click the ThreadNews icon → "Enable on-device AI" (first time, model download may take minutes)
+  Open any news article → click the ThreadNews icon → "Allow on all sites" when asked
 Try: <seeded moved-on article URL>, <seeded current article URL>, <seeded disputed article URL>
 Guest: no sign-in needed (3 cloud checks/day). Member: "Sign in with Google" (50/day).
 API docs: https://us-central1-threadnews-4c8bd.cloudfunctions.net/api/docs

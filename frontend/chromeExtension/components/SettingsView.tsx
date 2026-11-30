@@ -1,4 +1,4 @@
-import { useAuth, useOnDevice, usePlatform, useSettings, type UserSettings } from "@threadnews/shared";
+import { useAuth, usePlatform, useSettings, type UserSettings } from "@threadnews/shared";
 import { Button } from "@threadnews/shared/ui";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -28,20 +28,10 @@ function Choice<T extends string>({ name, value, options, onChange }: { name: st
 
 export function SettingsView({ onBack }: { onBack: () => void }) {
   const [s, set] = useSettings();
-  const { status, progress, initialize, canInitialize } = useOnDevice();
   const { tier, user, signIn, signOut, unavailableReason } = useAuth();
   const { websiteUrl } = usePlatform();
   const [allSites, setAllSites] = useState(false);
   useEffect(() => void hasAllSites().then(setAllSites), []);
-
-  const ondevice: Record<string, string> = {
-    checking: "Checking your device…",
-    available: "Ready — runs on this computer.",
-    downloadable: "Available. Enable it to download the model once.",
-    downloading: `Downloading… ${progress ?? 0}%`,
-    unavailable: "This device can't run it. We'll use the cloud instead.",
-    unsupported: "Not supported in this browser. We'll use the cloud instead.",
-  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -50,17 +40,8 @@ export function SettingsView({ onBack }: { onBack: () => void }) {
       </button>
       <h1 className="m-0 text-lg font-bold">Settings</h1>
 
-      <Group title="On-device AI">
-        <p className="m-0 text-[13px] text-fg-2">{canInitialize ? ondevice[status] : "Not set up in this build. Summaries use a basic on-device method."}</p>
-        {canInitialize && status === "downloadable" && (
-          <Button size="sm" className="w-fit" onClick={() => void initialize()}>
-            Enable on-device AI
-          </Button>
-        )}
-      </Group>
-
       <Group title="Read sites you visit">
-        <p className="m-0 text-[13px] text-fg-2">Lets ThreadNews re-check automatically when you switch tabs while this panel is open. Without it, click the toolbar icon on an article.</p>
+        <p className="m-0 text-[13px] text-fg-2">Lets ThreadNews read the article in your current tab, so it can check every article you open. Without it, ThreadNews can't check pages.</p>
         <Button
           size="sm"
           variant={allSites ? "quiet" : "secondary"}

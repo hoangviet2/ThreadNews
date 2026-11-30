@@ -1,5 +1,5 @@
 import { BRAND, useAuth, useCheckFlow, useDeviceRuns, usePlatform, type FlowState } from "@threadnews/shared";
-import { AccountChip, Button, CheckResultView, EmptyState, LogoMark, OfflineBanner, OnDeviceSetup, QuotaMeter } from "@threadnews/shared/ui";
+import { AccountChip, Button, CheckResultView, EmptyState, LogoMark, OfflineBanner, QuotaMeter } from "@threadnews/shared/ui";
 import { FileText, Info, LockKeyhole, RefreshCw, Settings, Zap } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { getCached, putCached } from "../../components/result-cache";
@@ -82,7 +82,6 @@ function MainView() {
 
   return (
     <>
-      <OnDeviceSetup />
       {tab.kind === "loading" && state.phase === "idle" && <Loading />}
       {tab.kind === "no-tab" && <EmptyState icon={FileText}>Open a news article, then click the {BRAND.name} icon.</EmptyState>}
       {tab.kind === "restricted" && <EmptyState icon={LockKeyhole}>{BRAND.name} can't read this page. Open a news article to check it.</EmptyState>}
@@ -126,22 +125,16 @@ function Loading() {
   );
 }
 
-/** activeTab didn't cover this tab: ask (with explanation) for the optional host permission. */
+/** Chrome won't let us read this tab: ask once for "read sites you visit", the permission that works on every tab. */
 function PermissionCard({ onGranted }: { onGranted: () => void }) {
   const [denied, setDenied] = useState(false);
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-line p-4">
-      <span className="text-base font-bold">Check this page</span>
+      <span className="text-base font-bold">Let {BRAND.name} read news pages</span>
       <p className="m-0 text-[13px] leading-normal text-fg-2">
-        Click the {BRAND.name} icon in the toolbar to let it read this article once. Or allow it on all sites so it re-checks automatically when you switch tabs. The article is read on your
-        computer and never stored.
+        Allow it once and {BRAND.name} checks every article you open while this panel is open. The article is read on your computer and never stored.
       </p>
-      <Button variant="secondary" onClick={onGranted}>
-        Check this page
-      </Button>
       <Button
-        variant="ghost"
-        size="sm"
         onClick={async () => {
           const ok = await requestAllSites();
           setDenied(!ok);
@@ -150,7 +143,7 @@ function PermissionCard({ onGranted }: { onGranted: () => void }) {
       >
         Allow on all sites
       </Button>
-      {denied && <span className="text-xs text-muted">No problem — click the toolbar icon on any article to check it.</span>}
+      {denied && <span className="text-xs text-muted">{BRAND.name} can't check pages without it. You can allow it any time in Settings.</span>}
     </section>
   );
 }

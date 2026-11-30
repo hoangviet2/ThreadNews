@@ -47,7 +47,7 @@ export default defineConfig({
 
 ### Permissions explained (for the store listing & judges)
 - `activeTab` + `scripting`: read the article you're viewing when you open ThreadNews.
-- **Optional** "read sites you visit": lets ThreadNews re-check automatically when you switch tabs while the panel is open. Requested in-panel with a clear explanation; everything works without it (user clicks "Check this page").
+- **Optional** "read sites you visit": lets ThreadNews read the article in the current tab, on every tab. Asked in-panel, once, when Chrome won't let the panel read a tab (one "Allow on all sites" button); without it the panel can't check pages it has no `activeTab` grant for. Can be turned off in Settings.
 - `storage`: settings + offline story cache. `alarms`: check followed stories. `identity`: Google sign-in. `sidePanel`: the UI.
 
 ## Article extraction (`extractor.ts`)
@@ -149,7 +149,7 @@ Optional: Chrome Web Store **unlisted** listing (one-time $5 developer fee) — 
 
 ## Judge install (copy into README & Devpost)
 
-1. Chrome 148+ desktop. 2. Download zip from Releases, unzip. 3. `chrome://extensions` → Developer mode → Load unpacked. 4. Open a news article → click the icon → **Enable on-device AI**. 5. Try a guest check, then sign in with Google.
+1. Chrome 148+ desktop. 2. Download zip from Releases, unzip. 3. `chrome://extensions` → Developer mode → Load unpacked. 4. Open a news article → click the icon → **Allow on all sites** when asked. 5. Try a guest check, then sign in with Google.
 
 ## Review checklist (before release)
 

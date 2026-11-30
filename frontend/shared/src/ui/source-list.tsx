@@ -28,9 +28,11 @@ export function byTimeline(sources: Source[]): Source[] {
 /**
  * Declared before Google's markup (left untouched): the frame uses the app's light/dark scheme and stays
  * transparent. Without it Chrome paints an opaque white backdrop behind the chips in dark mode.
+ * `<base target="_blank">`: Google's chips have no target, so a click would load google.com inside this
+ * frame, which Google refuses (X-Frame-Options). Every chip opens in a new tab instead.
  */
 const frameHead = (scheme: "light" | "dark") =>
-  `<!doctype html><meta name="color-scheme" content="${scheme}"><style>:root{color-scheme:${scheme} !important}html,body{margin:0;background:transparent}</style>`;
+  `<!doctype html><base target="_blank"><meta name="color-scheme" content="${scheme}"><style>:root{color-scheme:${scheme} !important}html,body{margin:0;background:transparent}</style>`;
 
 /** The app's resolved scheme (theme setting or system), kept up to date. */
 function useColorScheme(): "light" | "dark" {

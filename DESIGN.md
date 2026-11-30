@@ -94,7 +94,7 @@ shadcn/ui primitives allowed: Button, Card, Badge, Tooltip, Popover, Sheet, Tabs
 ### Extension side panel (360–420px wide)
 Order, top to bottom:
 1. Header: logo mark, `AccountChip`, `QuotaMeter` (compact).
-2. `OnDeviceSetup` (only until Nano is ready or marked unsupported).
+2. Permission card when Chrome can't read the tab: one button, "Allow on all sites" (the optional host permission). The panel has no on-device setup card; the website has `OnDeviceSetup`.
 3. `StatusHero`.
 4. Case A: `SummaryBlock` → `SourceList` → Follow button (member) / UpgradePrompt (guest).
    Case B: top 2 `ChangeCard`s → "See all changes" → **Open full explainer** (primary button) → `SourceList`.

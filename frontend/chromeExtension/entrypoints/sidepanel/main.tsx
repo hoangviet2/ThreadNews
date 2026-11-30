@@ -1,3 +1,4 @@
+import "@threadnews/shared/no-eval"; // first: before any module defines a schema
 import "@fontsource-variable/inter";
 import "./style.css";
 import { PlatformProvider, useApplyTheme } from "@threadnews/shared";
