@@ -1,5 +1,5 @@
 import { articleEventId, demoStory, formatDateTime, headlineFromUrl, relativeTime, useAuth, useCheckFlow, usePlatform, useStory, type Claim, type ExtractedArticle, type FlowState } from "@threadnews/shared";
-import { AskBox, Button, buttonClass, ChangeCard, CheckResultView, EmptyState, FollowButton, InferenceBadge, SourceList, StatusBadge, SummaryBlock, Timeline } from "@threadnews/shared/ui";
+import { AskBox, Button, buttonClass, byTimeline, ChangeCard, CheckResultView, EmptyState, FollowButton, InferenceBadge, mergeSources, SourceList, StatusBadge, SummaryBlock, Timeline, timelineSourceUrls } from "@threadnews/shared/ui";
 import { CircleCheck, ExternalLink, Search, Share2 } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
@@ -117,6 +117,11 @@ function ResultPage({ state, articleUrl, keywords }: { state: FlowState; article
   const claims = [...new Map((state.gate?.claims ?? []).map((c) => [`${c.predicate}|${c.value}`.toLowerCase(), c])).values()].slice(0, 6);
   const nSources = r.sources.length + (r.grounding?.chunks.filter((c) => !r.sources.some((s) => s.url === c.uri)).length ?? 0);
   const title = keywords ? (story.data?.story.title ?? a.title) : a.title;
+  // Sources sit under their timeline event; the rail keeps the rest (and Search suggestions).
+  const hereId = story.data ? articleEventId(story.data, realUrl) : undefined;
+  const showTimeline = events.length > 1;
+  const railAll = byTimeline(mergeSources(r.sources, r.grounding));
+  const inTimeline = showTimeline && story.data ? timelineSourceUrls(events, story.data.sources, hereId) : undefined;
 
   const share = async () => {
     const url = r.storyId ? `${location.origin}/story/${r.storyId}` : location.href;
@@ -206,9 +211,16 @@ function ResultPage({ state, articleUrl, keywords }: { state: FlowState; article
           )}
 
           {/* Where the story started: shown whenever the story map has more than one event (any status). */}
-          {events.length > 1 && (
+          {showTimeline && (
             <Section title={r.status === "current" ? "How this story developed" : "Timeline"}>
-              <Timeline events={events} claims={story.data?.claims ?? []} articleEventId={story.data ? articleEventId(story.data, realUrl) : undefined} />
+              <Timeline
+                events={events}
+                claims={story.data?.claims ?? []}
+                sources={story.data?.sources ?? []}
+                articleEventId={hereId}
+                sourceNumber={(url) => railAll.findIndex((s) => s.url === url)}
+                continueHref={(url) => `/check?u=${encodeURIComponent(url)}`}
+              />
             </Section>
           )}
 
@@ -220,7 +232,7 @@ function ResultPage({ state, articleUrl, keywords }: { state: FlowState; article
         </div>
 
         <aside aria-label="Sources" className="flex min-w-0 flex-[1_1_300px] flex-col gap-5 lg:sticky lg:top-6">
-          <SourceList variant="rail" sources={r.sources} grounding={r.grounding} />
+          <SourceList variant="rail" sources={r.sources} grounding={r.grounding} exclude={inTimeline} />
         </aside>
       </div>
     </>

@@ -1,6 +1,6 @@
 /** Marketing page at "/". No auth or API hooks here: nobody is signed in until they open /app. */
 import { BRAND, demoStories } from "@threadnews/shared";
-import { buttonClass, ChangeCard, Pill, Wordmark } from "@threadnews/shared/ui";
+import { buttonClass, ChangeCard, LogoMark, Pill } from "@threadnews/shared/ui";
 import { History, Search, Zap } from "lucide-react";
 import { Link } from "react-router";
 import { Container, usePageTitle } from "../components/site-chrome";
@@ -14,18 +14,14 @@ export function LandingPage() {
   usePageTitle(BRAND.tagline);
   return (
     <>
-      <header className="border-b border-line">
-        <Container className="flex items-center justify-between gap-4 py-3.5">
-          <Wordmark size="lg" />
-          <Link to="/app" className={buttonClass("primary", "md", "h-10")}>
-            Open the app
-          </Link>
-        </Container>
-      </header>
-
       <main id="main">
         <Container className="flex flex-col items-start gap-6 py-20 max-sm:py-12">
-          <h1 className="m-0 text-[56px] leading-[1.05] font-bold tracking-[-1.4px] max-sm:text-[40px]">{BRAND.name}</h1>
+          <h1 className="m-0 flex items-center gap-4 text-[56px] leading-[1.05] font-bold tracking-[-1.4px] max-sm:gap-3 max-sm:text-[40px]">
+            <span className="inline-flex size-[1em] shrink-0 [&>svg]:size-full">
+              <LogoMark size={56} />
+            </span>
+            {BRAND.name}
+          </h1>
           <p className="m-0 text-2xl leading-snug text-fg-2">Is this article still true?</p>
           <div className="flex flex-wrap gap-3">
             <Link to="/app" className={buttonClass("primary", "lg")}>

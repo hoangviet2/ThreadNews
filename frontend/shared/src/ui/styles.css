@@ -27,6 +27,7 @@
   --tn-g-red: #ea4335;
   --tn-g-yellow: #fbbc04;
   --tn-g-green: #34a853;
+  --tn-g-purple: #a142f4;
   --tn-dot-past: #9aa0a6;
   color-scheme: light;
 }
@@ -107,6 +108,7 @@
   --color-g-red: var(--tn-g-red);
   --color-g-yellow: var(--tn-g-yellow);
   --color-g-green: var(--tn-g-green);
+  --color-g-purple: var(--tn-g-purple);
   --color-dot-past: var(--tn-dot-past);
 }
 

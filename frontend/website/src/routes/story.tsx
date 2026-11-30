@@ -25,6 +25,7 @@ import {
   SourceList,
   StatusBadge,
   Timeline,
+  timelineSourceUrls,
   UpgradePrompt,
 } from "@threadnews/shared/ui";
 import { CloudOff, Network, Share2 } from "lucide-react";
@@ -125,6 +126,8 @@ export function StoryPage() {
   const rail = byTimeline([...chunks, ...b.sources.filter((s) => !chunks.some((c) => c.url === s.url))]);
   const railIndex = (url?: string) => (url ? rail.findIndex((r) => r.url === url) : -1);
   const cite = (i: number) => railIndex(chunks[i]?.url);
+  const hereId = articleEventId(b, articleUrl);
+  const inTimeline = b.events.length > 0 ? timelineSourceUrls(b.events, b.sources, hereId) : undefined;
 
   const share = async () => {
     const url = `${location.origin}/story/${b.story.id}`;
@@ -258,7 +261,14 @@ export function StoryPage() {
 
           {b.events.length > 0 && (
             <Section title="Timeline">
-              <Timeline events={b.events} claims={b.claims} articleEventId={articleEventId(b, articleUrl)} />
+              <Timeline
+                events={b.events}
+                claims={b.claims}
+                sources={b.sources}
+                articleEventId={hereId}
+                sourceNumber={(url) => railIndex(url)}
+                continueHref={(url) => `/check?u=${encodeURIComponent(url)}`}
+              />
             </Section>
           )}
 
@@ -296,7 +306,7 @@ export function StoryPage() {
         </div>
 
         <aside aria-label="Sources and story map" className="flex min-w-0 flex-[1_1_300px] flex-col gap-5 lg:sticky lg:top-6">
-          <SourceList variant="rail" sources={rail} grounding={e?.grounding ?? null} />
+          <SourceList variant="rail" sources={rail} grounding={e?.grounding ?? null} exclude={inTimeline} />
           {config.enable_graph_view && (
             <section className="flex flex-col gap-3 rounded-2xl border border-line p-5">
               <h2 className="m-0 text-base font-bold">Story map</h2>
