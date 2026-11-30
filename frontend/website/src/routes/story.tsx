@@ -1,5 +1,7 @@
 import {
   articleEventId,
+  articleSource,
+  articleStatus,
   formatDate,
   formatDateTime,
   storyChanges,
@@ -118,7 +120,9 @@ export function StoryPage() {
   const b = story.data;
   const e = explainer.data;
   const changes = storyChanges(b);
-  const you = articleUrl ? b.sources.find((s) => s.url === articleUrl) : undefined;
+  const you = articleSource(b, articleUrl);
+  // With `?u=` (opened from a check) the status is the reader's article's, so it matches the check result.
+  const status = articleStatus(b, articleUrl);
 
   // Rail: grounding chunks (explainer citation order) + graph sources, then sorted like the timeline, oldest first.
   const chunks: Source[] = (e?.grounding?.chunks ?? []).map((c) => ({ url: c.uri, publisher: c.title, ...(b.sources.find((s) => s.url === c.uri) ?? {}) }));
@@ -146,13 +150,13 @@ export function StoryPage() {
   const glossary = section(e, "glossary");
   const whatChanged = section(e, "what_changed");
   const disputedFromGraph = b.claims.filter((c) => c.status === "disputed");
-  const current = b.story.status === "current";
+  const current = status === "current";
   const generating = notGenerated && !generate.isError;
 
   return (
     <Container className="flex flex-col gap-7 pt-8 pb-16">
       <div className="flex flex-col gap-3.5">
-        <StatusBadge status={b.story.status} size="lg" />
+        <StatusBadge status={status} size="lg" />
         <h1 className="m-0 text-[40px] leading-[1.15] font-bold tracking-[-0.8px] max-sm:text-[30px]">{b.story.title}</h1>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
           <span>Updated {formatDateTime(b.story.lastUpdatedAt)}</span>

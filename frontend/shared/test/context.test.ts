@@ -61,7 +61,7 @@ describe("diffClaims (deterministic, by claimKey)", () => {
 });
 
 describe("story helpers", async () => {
-  const { storyChanges, articleEventId } = await import("../src/graph/story");
+  const { storyChanges, articleEventId, articleStatus } = await import("../src/graph/story");
   const d = demoStory("harbor-bridge")!;
   const b = { story: d.story, events: d.events, claims: d.claims, sources: d.sources, entities: d.entities, relations: [] };
   it("derives what changed from supersede chains", () => {
@@ -69,6 +69,14 @@ describe("story helpers", async () => {
   });
   it("puts 'You are here' on the article's own event", () => {
     expect(articleEventId(b, d.article.url)).toBe("e2");
+  });
+  it("status is the reader's article's, not the story's", () => {
+    expect(b.story.status).toBe("moved_on");
+    expect(articleStatus(b, d.article.url)).toBe("moved_on"); // Ledger: March 3 / $4M, both revised
+    const dispatch = b.sources.find((s) => s.id === "s1")!.url;
+    expect(articleStatus(b, dispatch.replace("https://", "https://www.") + "/?utm_source=x")).toBe("current"); // already reports June 10
+    expect(articleStatus(b, "https://elsewhere.example/a")).toBe("moved_on"); // unknown → story status
+    expect(articleStatus(b, null)).toBe("moved_on");
   });
 });
 

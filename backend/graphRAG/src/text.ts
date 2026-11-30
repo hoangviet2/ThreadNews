@@ -1,20 +1,8 @@
 /** Normalization helpers for ingest + search (docs/GRAPHRAG.md §3.2). */
 import { createHash } from "node:crypto";
-import { slug } from "@threadnews/shared/graph";
+import { canonicalUrl, slug } from "@threadnews/shared/graph";
 
-const TRACKING = /^(utm_|fbclid$|gclid$|mc_|ref$|ref_src$|cmpid$|ocid$)/i;
-
-export function canonicalUrl(raw: string): string {
-  try {
-    const u = new URL(raw);
-    u.hash = "";
-    u.hostname = u.hostname.toLowerCase().replace(/^www\./, "");
-    for (const k of [...u.searchParams.keys()]) if (TRACKING.test(k)) u.searchParams.delete(k);
-    return u.toString().replace(/\/$/, "");
-  } catch {
-    return raw.trim();
-  }
-}
+export { canonicalUrl };
 
 export const sha = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 32);
 export const urlHash = (url: string) => sha(canonicalUrl(url));

@@ -64,6 +64,21 @@ export function parseContext(context: string): ParsedContext {
 
 const splitIds = (s?: string) => (s ? s.split(/[,|]/).filter(Boolean) : []);
 
+const TRACKING = /^(utm_|fbclid$|gclid$|mc_|ref$|ref_src$|cmpid$|ocid$)/i;
+
+/** The URL a source is stored under (no hash, `www.`, tracking params or trailing slash). Shared with ingest. */
+export function canonicalUrl(raw: string): string {
+  try {
+    const u = new URL(raw);
+    u.hash = "";
+    u.hostname = u.hostname.toLowerCase().replace(/^www\./, "");
+    for (const k of [...u.searchParams.keys()]) if (TRACKING.test(k)) u.searchParams.delete(k);
+    return u.toString().replace(/\/$/, "");
+  } catch {
+    return raw.trim();
+  }
+}
+
 export const slug = (s: string) =>
   s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
 
