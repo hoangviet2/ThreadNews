@@ -9,6 +9,7 @@ from app.ai import gemini
 from app.ai.schemas import RetrieveRequest, SearchRequest
 from app.deps import User, current_user
 from app.graphrag import search
+from app.routes.check import join_story
 from app.graphrag.text import tokens
 
 router = APIRouter()
@@ -38,6 +39,9 @@ async def retrieve(body: RetrieveRequest, user: User = Depends(current_user)):
             r = await search.local_search(conn, gemini.embed, req, cfg)
             keys = ("storyId", "matchScore", "fresh", "lastUpdatedAt", "context", "nodeIds", "tokenEstimate")
             res = {"storyId": None} if r["storyId"] is None else {k: r[k] for k in keys}
+    # A check that will run on-device against this fresh story: the article joins the story's timeline.
+    if req["mode"] == "local" and req.get("articleUrl") and res.get("storyId") and res.get("fresh"):
+        await join_story(res["storyId"], req)
     if key and res["storyId"]:
         if len(_cache) > 1000:
             _cache.clear()

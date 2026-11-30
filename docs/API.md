@@ -79,7 +79,9 @@ GraphRAG retrieval. Local = one story's subgraph; global = community summaries.
   "entities": ["X", "Red Cross"],
   "question": null,                      // for Ask
   "storyId": null,                       // if already known
-  "budget": "device" }                   // "device" (≤1.5k tokens) | "cloud" (≤8k)
+  "budget": "device",                    // "device" (≤1.5k tokens) | "cloud" (≤8k)
+  "articleUrl": "https://…",             // optional, check flow only: with publisher, publishedAt
+  "publisher": "Reuters", "publishedAt": "2026-11-24T02:10:00Z" }
 ```
 ```json
 // 200
@@ -90,6 +92,7 @@ GraphRAG retrieval. Local = one story's subgraph; global = community summaries.
   "tokenEstimate": 1180 }
 ```
 `storyId: null` → story unknown (client goes to `/v1/check`). Cached in API memory for 10 min per (storyId, mode, budget).
+With `articleUrl` (http/https) and a fresh match, the article joins the story's timeline: added as a source on the latest event on or before its publish date, or as a new first event if it predates the story. No AI call; idempotent. `/v1/check` does the same on its cached (fresh-graph) path.
 
 ### `POST /v1/graph/search` — quota: `retrieve`
 Explore by keywords: stories in the graph nearest to the query (embedding + keyword overlap).

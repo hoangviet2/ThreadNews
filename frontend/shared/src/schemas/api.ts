@@ -33,6 +33,10 @@ export const RetrieveRequest = z.object({
   question: z.string().max(500).nullable(),
   storyId: z.string().nullable(),
   budget: z.enum(["device", "cloud"]),
+  /** Check flow only: when the story is fresh (on-device check, no ingest), the article joins its timeline. */
+  articleUrl: z.string().max(2048).optional(),
+  publisher: z.string().max(200).optional(),
+  publishedAt: z.string().optional(),
 });
 export type RetrieveRequest = z.infer<typeof RetrieveRequest>;
 

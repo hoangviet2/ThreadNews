@@ -69,6 +69,38 @@ def _union(a: list, b: list) -> list:
     return list(dict.fromkeys([*a, *b]))
 
 
+def attach_target(events: list[dict], day: str) -> str | None:
+    """The event an article joins: the latest one on or before its day. None → it predates them all (new event). Pure."""
+    on_or_before = [e for e in events if e["date"][:10] <= day]
+    return max(on_or_before, key=lambda e: e["date"])["id"] if on_or_before else None
+
+
+async def attach_article(story_id: str, src: dict) -> None:
+    """A check matched a known story without a cloud check (fresh graph, still current): add the article as a source
+    and put it on the timeline, so earlier events lead up to it. No AI call. Idempotent."""
+    sid = url_hash(src["url"])
+    p = await db.pool()
+    async with p.acquire() as conn, conn.transaction():
+        await conn.execute("SELECT pg_advisory_xact_lock($1)", _INGEST_LOCK)
+        events = [dict(r) for r in await conn.fetch("SELECT id, date, source_ids FROM event WHERE story_id=$1 LIMIT 50", story_id)]
+        if any(sid in e["source_ids"] for e in events):
+            return
+        now = db.now()
+        await conn.execute(
+            "INSERT INTO source (id, url, publisher, title, published_at, story_id, first_seen_at) VALUES ($1,$2,$3,$4,$5,$6,$7)"
+            " ON CONFLICT (id) DO UPDATE SET published_at=coalesce(source.published_at, $5), story_id=$6",
+            sid, canonical_url(src["url"]), src["publisher"], src["title"], src.get("publishedAt"), story_id, now,
+        )
+        day = (src.get("publishedAt") or db.iso(now))[:10]
+        if target := attach_target(events, day):
+            await conn.execute("UPDATE event SET source_ids = array_append(source_ids, $2) WHERE id=$1", target, sid)
+        else:
+            await conn.execute(
+                "INSERT INTO event (id, story_id, date, headline, source_ids, created_at) VALUES ($1,$2,$3,$4,$5,$6)",
+                db.new_id(), story_id, day, src["title"] or src["publisher"], [sid], now,
+            )
+
+
 async def ingest(embed, x: GraphExtraction, cfg: dict, check_id: str, story_id: str | None = None, grounding: dict | None = None) -> dict:
     p = await db.pool()
     if prev := await p.fetchrow("SELECT story_id, status, created FROM ingest_marker WHERE check_id=$1", check_id):

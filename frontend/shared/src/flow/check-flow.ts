@@ -107,7 +107,18 @@ export async function runCheckFlow(input: FlowInput, deps: FlowDeps, emit: (s: F
 
   // 2. GraphRAG local retrieval.
   set({ phase: "retrieving" });
-  const ret = await deps.api.retrieve({ mode: "local", headline, claims, entities, question: null, storyId: null, budget: "device" });
+  const articleUrl = a.canonicalUrl ?? a.url;
+  const ret = await deps.api.retrieve({
+    mode: "local",
+    headline,
+    claims,
+    entities,
+    question: null,
+    storyId: null,
+    budget: "device",
+    // Only real links join a story's timeline (pasted text and keywords don't).
+    ...(/^https?:\/\//.test(articleUrl) ? { articleUrl, publisher: a.publisher, publishedAt: a.publishedAt } : {}),
+  });
   if (signal?.aborted) return state;
 
   // 3a. Known & fresh → on-device graph check (no cloud call).

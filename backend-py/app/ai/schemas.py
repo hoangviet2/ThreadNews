@@ -43,6 +43,10 @@ class RetrieveRequest(BaseModel):
     question: str | None = Field(max_length=500)
     storyId: str | None
     budget: Literal["device", "cloud"]
+    # Sent by the check flow: a fresh match adds the article to the story's timeline (on-device graph checks never ingest).
+    articleUrl: str | None = Field(default=None, max_length=2048)
+    publisher: str | None = Field(default=None, max_length=200)
+    publishedAt: str | None = None
 
 
 class SearchRequest(BaseModel):

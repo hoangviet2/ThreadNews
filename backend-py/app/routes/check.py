@@ -12,7 +12,7 @@ from app.ai.schemas import CheckAndExtract, CheckRequest, SourceOut
 from app.deps import User, current_user
 from app.graphrag import context, search
 from app.graphrag.claims import norm_name
-from app.graphrag.ingest import ingest, match_story
+from app.graphrag.ingest import attach_article, ingest, match_story
 from app.graphrag.text import url_hash
 
 router = APIRouter()
@@ -30,6 +30,16 @@ def article_source(req: dict) -> dict | None:
         "title": req["headline"],
         "publishedAt": req.get("publishedAt"),
     }
+
+
+async def join_story(story_id: str, req: dict) -> None:
+    """The reader's article joins the matched story's timeline (fresh-graph checks skip ingest). Never fails the check."""
+    if not (own := article_source(req)):
+        return
+    try:
+        await attach_article(story_id, own)
+    except Exception:
+        logging.exception("attach failed for story %s", story_id)
 
 
 async def cloud_check(cfg: dict, req: dict, ctx: dict | None) -> tuple[CheckAndExtract, dict | None]:
@@ -77,6 +87,7 @@ async def check(body: CheckRequest, user: User = Depends(current_user)):
 
     # Cache: the graph was checked recently → deterministic diff against it, no quota.
     if ctx and search.is_fresh(ctx["lastCheckedAt"], cfg["graph_freshness_hours"]):
+        await join_story(ctx["storyId"], req)
         parsed = context.parse_context(ctx["context"])
         changes, disputed = context.diff_claims(req["claims"], parsed)
         return {

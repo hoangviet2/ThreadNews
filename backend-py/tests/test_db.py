@@ -17,6 +17,7 @@ import pytest
 
 from app import config, db, deps, quota
 from app.ai import gemini
+from app.graphrag.text import url_hash
 from app.ai.schemas import CheckAndExtract, CommunitySummary, GraphExtraction
 from app.deps import User
 from app.errors import ApiError
@@ -226,6 +227,15 @@ async def test_failed_check_is_refunded_then_check_is_ingested_and_cached(fake_a
     again = (await call("/v1/check", "guest:f", {**CHECK, "storyId": first["storyId"]})).json()
     assert again["cached"] is True and "usage" not in again and again["status"] == "moved_on"
     assert again["changes"][0]["newValue"] == "5" and again["grounding"] == {"chunks": [], "supports": []}
+
+    # A still-current article from another outlet, checked while the story is fresh: it joins the timeline, once.
+    other = {**CHECK, "articleUrl": "https://other.example/flood-update", "headline": "Flood in Y: no change", "storyId": first["storyId"]}
+    for _ in range(2):
+        assert (await call("/v1/check", "guest:f", other)).json()["cached"] is True
+    on_events = await (await db.pool()).fetchval(
+        "SELECT count(*) FROM event WHERE story_id=$1 AND $2 = ANY(source_ids)", first["storyId"], url_hash(other["articleUrl"])
+    )
+    assert on_events == 1
 
     retrieve = {"mode": "local", "headline": "", "claims": [], "entities": [], "question": "how many?", "storyId": first["storyId"], "budget": "device"}
     got = (await call("/v1/graph/retrieve", "guest:f", retrieve)).json()

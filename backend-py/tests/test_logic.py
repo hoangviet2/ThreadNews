@@ -8,7 +8,7 @@ from app.ai.schemas import CheckAndExtract, CheckResult, ExplainerOutput
 from app.graphrag.claims import fact_key, norm_name
 from app.graphrag.communities import stable_ids
 from app.graphrag.context import diff_claims, parse_context
-from app.graphrag.ingest import same_thread, story_match_score, version_claim
+from app.graphrag.ingest import attach_target, same_thread, story_match_score, version_claim
 from app.graphrag.search import rank_and_pack, search_score
 from app.graphrag.text import canonical_url, url_hash
 
@@ -73,6 +73,23 @@ def test_story_match_thresholds(cos, query, story, ok):
 )
 def test_same_thread(cos, query, story, ok):
     assert same_thread(cos, query, story, CFG) is ok
+
+
+EVENTS = [{"id": "e1", "date": "2026-11-20"}, {"id": "e2", "date": "2026-11-24"}, {"id": "e3", "date": "2026-11-27"}]
+
+
+@pytest.mark.parametrize(
+    "day,want",
+    [
+        ("2026-11-28", "e3"),  # still current, after the latest event: joins it, all earlier events lead up to it
+        ("2026-11-24", "e2"),  # same day
+        ("2026-11-25", "e2"),  # between events: the latest one before it
+        ("2026-11-19", None),  # older than the whole story: becomes its own first event
+    ],
+)
+def test_attach_target(day, want):
+    assert attach_target(EVENTS, day) == want
+    assert attach_target([], day) is None
 
 
 NODES = [
