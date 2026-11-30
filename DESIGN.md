@@ -107,7 +107,7 @@ Rules: no horizontal scroll; everything fits 360px; primary action always visibl
 ### Website
 - **Home:** one input ("Paste a news link or text"), example chips with 3 seeded stories, short explainer of how it works (3 steps), install-extension CTA.
 - **Result** (`/check/:id`): same structure as side panel, wider (max-w-3xl).
-- **Explainer** (`/story/:storyId`): two-column ≥1024px (content max-w-2xl + sticky right rail with the story map; sources live in the Timeline); single column below. Section order: What changed → Background → Bigger picture → Timeline → Known vs disputed → Glossary → Ask about this story → Story graph.
+- **Explainer** (`/story/:storyId`): two-column ≥1024px (content max-w-2xl + sticky right rail: Ask about this story, then the story map; sources live in the Timeline); single column below. Section order: What changed → Background → Bigger picture → Timeline → Known vs disputed → Glossary; Ask and the story map sit in the sticky rail.
 - **Followed** (`/following`): list of stories with status badge, "updated 2 h ago", unread dot.
 - Max content width 72ch for reading text.
 

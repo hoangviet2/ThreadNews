@@ -1,5 +1,5 @@
-import { BRAND, useAuth, useMe, usePlatform } from "@threadnews/shared";
-import { AccountChip, checksLeft, QuotaMeter, Wordmark } from "@threadnews/shared/ui";
+import { BRAND, useAuth, usePlatform } from "@threadnews/shared";
+import { AccountChip, Wordmark } from "@threadnews/shared/ui";
 import { Info, Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
@@ -27,8 +27,6 @@ const navCls = ({ isActive }: { isActive: boolean }) => `rounded px-0.5 no-under
 /** Design: header with a search toggle that opens "Check another article" (link, text or keywords). */
 export function SiteHeader() {
   const { tier } = useAuth();
-  const me = useMe();
-  const q = checksLeft(me.data);
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [pathname]);
@@ -53,16 +51,11 @@ export function SiteHeader() {
               <Search size={20} aria-hidden />
             </button>
           )}
-          {tier === "guest" ? (
-            <>
-              {q && !onHome && <span className="tnum text-[13px] text-muted">{`${q.left} ${q.left === 1 ? "check" : "checks"} left`}</span>}
-            </>
-          ) : (
+          {tier !== "guest" && (
             <>
               <NavLink to="/following" className={navCls}>
                 Following
               </NavLink>
-              <QuotaMeter />
               <AccountChip settingsHref="/settings" size={36} />
             </>
           )}

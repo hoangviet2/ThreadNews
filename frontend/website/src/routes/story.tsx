@@ -302,14 +302,15 @@ export function StoryPage() {
               </dl>
             </Section>
           )}
-
-          <Section title="Ask about this story">
-            <AskBox storyId={b.story.id} size="page" />
-          </Section>
         </div>
 
-        {config.enable_graph_view && (
-          <aside aria-label="Story map" className="flex min-w-0 flex-[1_1_300px] flex-col gap-5 lg:sticky lg:top-6">
+        {/* Right rail, sticky while the story scrolls: ask first, then the story map. Scrolls itself if an answer is long. */}
+        <aside aria-label="Ask and story map" className="flex min-w-0 flex-[1_1_300px] flex-col gap-5 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
+          <section className="flex flex-col gap-3 rounded-2xl border border-line p-5">
+            <h2 className="m-0 text-base font-bold">Ask about this story</h2>
+            <AskBox storyId={b.story.id} />
+          </section>
+          {config.enable_graph_view && (
             <section className="flex flex-col gap-3 rounded-2xl border border-line p-5">
               <h2 className="m-0 text-base font-bold">Story map</h2>
               <MiniMap />
@@ -320,8 +321,8 @@ export function StoryPage() {
                 Open story map
               </Link>
             </section>
-          </aside>
-        )}
+          )}
+        </aside>
       </div>
     </Container>
   );

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { formatDate, hostname } from "../format";
 import type { Grounding, Source } from "../schemas";
 import { Favicon } from "./article";
@@ -25,11 +25,37 @@ export function byTimeline(sources: Source[]): Source[] {
  * Google Search suggestions, rendered as-is in a sandboxed iframe: no scripts, popups allowed so
  * links open (CLAUDE.md hard rule 6, docs/architecture/06-security-privacy.md). Never behind a toggle.
  */
+/**
+ * Declared before Google's markup (left untouched): the frame uses the app's light/dark scheme and stays
+ * transparent. Without it Chrome paints an opaque white backdrop behind the chips in dark mode.
+ */
+const frameHead = (scheme: "light" | "dark") =>
+  `<!doctype html><meta name="color-scheme" content="${scheme}"><style>:root{color-scheme:${scheme} !important}html,body{margin:0;background:transparent}</style>`;
+
+/** The app's resolved scheme (theme setting or system), kept up to date. */
+function useColorScheme(): "light" | "dark" {
+  const read = (): "light" | "dark" => (typeof document !== "undefined" && getComputedStyle(document.documentElement).colorScheme.includes("dark") ? "dark" : "light");
+  const [scheme, setScheme] = useState(read);
+  useEffect(() => {
+    const update = () => setScheme(read());
+    const mo = new MutationObserver(update);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style"] });
+    const mq = matchMedia("(prefers-color-scheme: dark)");
+    mq.addEventListener("change", update);
+    return () => {
+      mo.disconnect();
+      mq.removeEventListener("change", update);
+    };
+  }, []);
+  return scheme;
+}
+
 export function SearchSuggestions({ html, bordered = true }: { html: string; bordered?: boolean }) {
+  const scheme = useColorScheme();
   return (
     <div className={cx("flex flex-col gap-2", bordered && "rounded-xl border border-line p-2.5")}>
       <span className="text-[11px] text-muted">Search suggestions</span>
-      <iframe title="Google Search suggestions" sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={html} className="h-12 w-full border-0 bg-transparent" referrerPolicy="no-referrer" />
+      <iframe title="Google Search suggestions" sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={frameHead(scheme) + html} style={{ colorScheme: scheme }} className="h-12 w-full border-0 bg-transparent" referrerPolicy="no-referrer" />
     </div>
   );
 }
