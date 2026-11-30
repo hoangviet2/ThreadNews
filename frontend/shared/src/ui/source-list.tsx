@@ -38,38 +38,21 @@ export function SearchSuggestions({ html, bordered = true }: { html: string; bor
  * Sources + Search suggestions (DESIGN.md §5 SourceList). Grounded results always show both.
  * `variant="rail"` is the numbered list used beside explainers (citation chips link to #source-N).
  */
-export function SourceList({
-  sources,
-  grounding,
-  initial = 3,
-  variant = "compact",
-  exclude,
-}: {
-  sources: Source[];
-  grounding: Grounding | null;
-  initial?: number;
-  variant?: "compact" | "rail";
-  /** Rail only: URLs already listed elsewhere (the timeline). Hidden here, numbering kept so citations still match. */
-  exclude?: Set<string>;
-}) {
+export function SourceList({ sources, grounding, initial = 3, variant = "compact" }: { sources: Source[]; grounding: Grounding | null; initial?: number; variant?: "compact" | "rail" }) {
   const all = byTimeline(mergeSources(sources, grounding));
   const [expanded, setExpanded] = useState(false);
   const shown = variant === "rail" || expanded ? all : all.slice(0, initial);
   const html = grounding?.searchEntryPointHtml;
 
-  if (variant === "rail") {
-    const rest = all.map((s, i) => ({ s, i })).filter(({ s }) => !exclude?.has(s.url));
-    const elsewhere = all.length - rest.length;
-    if (elsewhere > 0 && !rest.length && !html) return null;
+  if (variant === "rail")
     return (
       <section aria-label="Sources" className="flex flex-col gap-3 rounded-2xl border border-line p-5">
-        <h2 className="m-0 text-base font-bold">{elsewhere > 0 ? "More sources" : "Sources"}</h2>
-        {elsewhere > 0 && <p className="m-0 -mt-1.5 text-xs text-muted">{elsewhere} {elsewhere === 1 ? "is" : "are"} listed under the timeline.</p>}
+        <h2 className="m-0 text-base font-bold">Sources</h2>
         {all.length === 0 ? (
           <p className="m-0 text-sm text-muted">No sources yet.</p>
         ) : (
           <ol className="m-0 flex list-none flex-col gap-3 p-0 text-sm">
-            {rest.map(({ s, i }) => (
+            {all.map((s, i) => (
               <li key={s.url || i} id={`source-${i}`} className="flex scroll-mt-24 gap-2.5">
                 <span className="tnum w-5 shrink-0 text-muted">{i + 1}</span>
                 <div className="flex min-w-0 flex-col gap-0.5">
@@ -93,7 +76,6 @@ export function SourceList({
         )}
       </section>
     );
-  }
 
   return (
     <section aria-label="Sources" className="flex flex-col gap-2">
