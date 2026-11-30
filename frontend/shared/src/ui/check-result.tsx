@@ -70,7 +70,7 @@ export function CheckResultView({
         </>
       );
 
-    // Errors — the on-device summary stays (docs/architecture/05-request-flows.md §8)
+    // Errors — the on-device summary stays (docs/ARCHITECTURE.md → Core loop)
     if (phase === "error" && error) {
       if (error.code === "quota_exceeded") {
         const limit = Number(error.details?.limit ?? me.data?.limits.check ?? 3);

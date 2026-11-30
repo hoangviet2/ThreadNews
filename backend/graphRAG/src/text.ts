@@ -32,7 +32,7 @@ export const canonicalPredicate = (p: string) => {
   return PREDICATES[n] ?? n;
 };
 
-/** Identity of a fact across time (docs/architecture/03-data-model.md). */
+/** Identity of a fact across time (docs/ARCHITECTURE.md). */
 export const factKey = (c: { subject: string; predicate: string }) => `${slug(c.subject)}::${slug(canonicalPredicate(c.predicate))}`;
 
 export const normValue = (v: string) => v.toLowerCase().replace(/[\s,]+/g, " ").replace(/^\$/, "").trim();

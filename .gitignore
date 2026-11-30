@@ -235,3 +235,6 @@ node_modules/
 *.tsbuildinfo
 .vercel/
 firestore-debug.log
+
+.DS_Store
+.firebase/

@@ -1,4 +1,4 @@
-/** Remote Config keys + code defaults (docs/DEPLOYMENT.md §5). Never hard-code a model name elsewhere. */
+/** Remote Config keys + code defaults (docs/DEVELOPMENT.md → Remote Config). Never hard-code a model name elsewhere. */
 export const RC_DEFAULTS = {
   model_fallback: "gemini-3.5-flash-lite",
   graph_freshness_hours: 6,
@@ -16,7 +16,7 @@ export type RemoteConfigValues = { [K in RcKey]: (typeof RC_DEFAULTS)[K] extends
 
 export const RC_FETCH_INTERVAL_MS = 3_600_000;
 
-/** Nano hard limit and per-part budgets (docs/architecture/02-hybrid-ai.md). */
+/** Nano hard limit and per-part budgets (docs/PROMPTS.md). */
 export const ON_DEVICE_LIMITS = {
   totalTokens: 9216,
   articleTokens: 6000,

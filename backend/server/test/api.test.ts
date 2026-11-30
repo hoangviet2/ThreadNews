@@ -1,4 +1,4 @@
-/** API guards + quotas (docs/TESTING.md → apps/api/middleware). Firebase + Gemini are faked; no emulator needed. */
+/** API guards + quotas (docs/DEVELOPMENT.md → Test). Firebase + Gemini are faked; no emulator needed. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 process.env.CRON_SECRET = "s".repeat(32);

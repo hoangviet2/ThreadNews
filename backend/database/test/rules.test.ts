@@ -1,4 +1,4 @@
-/** Firestore rules tests (docs/TESTING.md → Rules tests). Run with `pnpm test:rules` (starts the emulator). */
+/** Firestore rules tests (docs/DEVELOPMENT.md → Test). Run with `pnpm test:rules` (starts the emulator). */
 import { readFileSync } from "node:fs";
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";

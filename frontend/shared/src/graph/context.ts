@@ -88,7 +88,7 @@ const canonicalPredicate = (p: string) => {
   return (PREDICATES as Record<string, string>)[words] ?? words;
 };
 
-/** Identity of a fact across time (docs/architecture/03-data-model.md). */
+/** Identity of a fact across time (docs/ARCHITECTURE.md). */
 export const claimKey = (c: { subject: string; predicate: string }) => `${slug(c.subject)}::${slug(canonicalPredicate(c.predicate))}`;
 
 const norm = (v: string) => v.toLowerCase().replace(/[\s,]+/g, " ").replace(/^\$/, "").trim();

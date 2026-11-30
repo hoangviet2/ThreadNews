@@ -5,7 +5,7 @@ description: ThreadNews App Check setup — ReCaptchaV3Provider on the website, 
 
 # Firebase App Check (ThreadNews)
 
-Source of truth: `docs/architecture/04-auth-and-quotas.md` (App Check table, middleware chain) and `docs/architecture/06-security-privacy.md` (threat model). Extension details: `docs/EXTENSION.md` → App Check.
+Source of truth: `docs/ARCHITECTURE.md` (App Check table, middleware chain) and `docs/ARCHITECTURE.md` (threat model). Extension details: `docs/EXTENSION.md` → App Check.
 
 ## Clients
 

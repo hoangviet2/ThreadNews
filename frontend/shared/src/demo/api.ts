@@ -55,7 +55,7 @@ export function createDemoApi(o: DemoApiOptions): ThreadNewsApi {
   const followsKey = () => `tn.demo.follows.${o.getUser().uid}`;
   const generatedKey = "tn.demo.explainers";
 
-  /** quota middleware: limit reached → 429; else +1 (docs/architecture/04-auth-and-quotas.md). */
+  /** quota middleware: limit reached → 429; else +1 (docs/ARCHITECTURE.md). */
   function take(feature: Exclude<Feature, "follows">): { ok: true; usage: Usage; refund: () => void } | { ok: false; error: ApiError } {
     const { tier } = o.getUser();
     const limit = LIMITS[tier][feature];

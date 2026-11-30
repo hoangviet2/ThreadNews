@@ -1,4 +1,4 @@
-/** Request guards + quotas (docs/architecture/04-auth-and-quotas.md → Enforcement). */
+/** Request guards + quotas (docs/ARCHITECTURE.md → Auth & quotas). */
 import { timingSafeEqual } from "node:crypto";
 import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { Change, Claim, Inference, Status } from "./core";
 
-/** Mirrors docs/architecture/03-data-model.md. Timestamps are converted to ISO strings on read. */
+/** Mirrors docs/ARCHITECTURE.md. Timestamps are converted to ISO strings on read. */
 export const StoryDoc = z.object({
   id: z.string(),
   title: z.string(),

@@ -1,5 +1,5 @@
 rules_version = '2';
-// Source: docs/architecture/06-security-privacy.md. Clients never write kg_*, usage/*, follows (API only).
+// Source: docs/ARCHITECTURE.md. Clients never write kg_*, usage/*, follows (API only).
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }

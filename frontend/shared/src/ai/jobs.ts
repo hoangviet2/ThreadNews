@@ -1,5 +1,5 @@
 /**
- * On-device-first jobs (docs/architecture/02-hybrid-ai.md "Jobs"). Each returns the value and where it ran.
+ * On-device-first jobs (docs/PROMPTS.md "Hybrid AI"). Each returns the value and where it ran.
  * With no engine (Firebase not configured) or on engine failure, deterministic fallbacks keep the UI working.
  */
 import { contextSources, diffClaims, parseContext } from "../graph/context";

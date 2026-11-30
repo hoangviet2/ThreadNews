@@ -1,4 +1,4 @@
-/** Remote Config (docs/DEPLOYMENT.md §5): the deployed template's default values, cached 5 min, code defaults as fallback. */
+/** Remote Config (docs/DEVELOPMENT.md → Remote Config): the deployed template's default values, cached 5 min, code defaults as fallback. */
 import { RC_DEFAULTS } from "@threadnews/shared/config";
 import { env } from "./env";
 import { remoteConfig } from "./firebase";

@@ -1,9 +1,9 @@
 # API.md — ThreadNews API (v1)
 
-- **Base URL (prod):** `https://us-central1-threadnews-4c8bd.cloudfunctions.net/api` · **local:** `http://localhost:8787`
-- **Interactive docs (public):** `GET /docs` (Scalar) · **OpenAPI:** `GET /v1/openapi.json`
-- **Runtime:** Hono on Node 22, Cloud Functions 2nd gen (`us-central1`). Code: `backend/server`. Schemas: `packages/shared/schemas/api.ts` (Zod → OpenAPI via `@hono/zod-openapi`).
-- **Client:** `packages/shared/api-client` (typed fetch wrapper that attaches tokens, maps errors).
+- **Base URL (prod):** `https://threadnewsapi.136-67-251-179.sslip.io` (no `/api` suffix; clients may override it with Remote Config `api_base_url`) · **local:** `http://localhost:8000`
+- **Interactive docs (public):** `GET /docs` (Swagger UI) · **OpenAPI:** `GET /v1/openapi.json` · **Health:** `GET /v1/health`, `GET /healthz` (`{ ok, db, version }`, checks the database)
+- **Runtime:** FastAPI on Python 3.12 (uvicorn behind Caddy) on Compute Engine `threadnews-api`, us-west1-b. Code: `backend-py`. Contract: Zod schemas in `frontend/shared/src/schemas` (source of truth), mirrored by pydantic models in `backend-py/app/ai/schemas.py`. Same paths, shapes and error codes as the previous TypeScript API.
+- **Client:** `createHttpApi` in `frontend/shared/src/api` (typed fetch wrapper that attaches tokens, validates with Zod, maps errors).
 
 ## Conventions
 
@@ -22,7 +22,7 @@
 
 | HTTP | `code` | When |
 |---|---|---|
-| 400 | `invalid_argument` | Body fails Zod validation |
+| 400 | `invalid_argument` | Body fails validation (`details.issues`) |
 | 401 | `unauthenticated` | Missing/invalid/expired ID token |
 | 401 | `app_check_failed` | Missing/invalid App Check token |
 | 403 | `tier_required` | Feature needs a member (`details.upgrade: true`) |
@@ -70,7 +70,7 @@ Who am I, my tier, limits and today's usage.
 ```
 
 ### `POST /v1/graph/retrieve` — quota: `retrieve`
-GraphRAG retrieval. Local = one story's subgraph; global = community summaries.
+GraphRAG retrieval. Local = one story's subgraph; global = community summaries (members only, `403 tier_required` for guests). Results without a question are cached 10 min per instance.
 ```json
 // request
 { "mode": "local",                       // "local" | "global"
@@ -142,7 +142,7 @@ Cache rule: if the story's `lastCheckedAt` is within `graph_freshness_hours`, re
     { "id": "glossary", "title": "Glossary", "items": [{ "term": "…", "definition": "…" }] } ],
   "grounding": { … } }
 ```
-Timeline is **not** in the explainer — clients read it directly from `kg_events`.
+Timeline is **not** in the explainer — clients read it directly through Data Connect (`StoryBundle` query, events table).
 
 ### `POST /v1/explainer` — any tier, quota: `explainer` (guest 5 / member 20 a day; cached explainers free)
 `{ "storyId": "01JD…" }` → same body as GET. Regenerates only if `stale` (new events since `basedOnEventId`), otherwise returns the cached one free.
@@ -170,34 +170,56 @@ Guests answer local questions on-device with `/v1/graph/retrieve` + Nano.
 
 ---
 
+## Using it from the clients
+
+`createHttpApi` (`frontend/shared/src/api`) sends the headers, validates responses with Zod and maps errors to UI copy (`errorCopy()`).
+
+1. On-device gatekeeper → `needsCheck`? If not, show the summary only.
+2. `POST /v1/graph/retrieve { mode: "local", budget: "device" }` → `storyId` + `fresh` → on-device graph check with `context` (⚡, no quota); otherwise `POST /v1/check` (☁️).
+3. Render current / moved_on / disputed **with `<SourceList>`** (Search suggestions + sources).
+4. On-device results go to Firestore `users/{uid}/checks`; cloud results are stored by the API.
+5. "Open full story" → `/app/story/:id?u=<article URL>`; story pages read the graph through Data Connect (`StoryBundle`), not the API.
+
+| Error | UI |
+|---|---|
+| 401 `unauthenticated` / `app_check_failed` | re-auth silently, retry once |
+| 403 `tier_required` | UpgradePrompt (sign in with Google) |
+| 404 `not_found` / `not_generated` | "We don't know this story yet" / generate the explainer |
+| 429 `quota_exceeded` | guest: UpgradePrompt; member: "resets tomorrow" |
+| 429 `rate_limited` | back off (30 requests/min) |
+| 502 `upstream_error` | "Couldn't check right now" (quota refunded) |
+| 503 `budget_exhausted` / `maintenance` | "High demand: on-device features still work" |
+
 ## Internal (not in public OpenAPI)
 
-All require `X-Cron-Secret: <CRON_SECRET>`; called in-process by the Cloud Scheduler functions in `backend/server/src/functions.ts`.
+All require `X-Cron-Secret: <CRON_SECRET>`. The schedules themselves run as systemd timers on the VM (`python -m app.jobs.<name>`, same code); these routes are for manual runs and seeding.
 
 | Route | Schedule | Does |
 |---|---|---|
 | `POST /internal/cron/communities` | hourly | Exit if no dirty communities; else Louvain + summaries (`docs/GRAPHRAG.md`) |
 | `POST /internal/cron/recheck` | every 6 h | Re-check ≤ 25 followed stories, oldest first |
-| `POST /internal/cron/cleanup` | daily | Delete `usage/*/days/*` older than 14 days; trim checks > 100/user |
-| `POST /internal/admin/seed` | manual (`pnpm seed`) | Ingest `scripts/stories.seed.json` without quotas, then build communities |
+| `POST /internal/cron/cleanup` | daily | Delete `usage` rows older than 14 days; trim `check_record` > 100/user |
+| `POST /internal/admin/seed` | manual (`pnpm seed <file>`) | Ingest one seed story without quotas (the script loops), then build communities |
 
 Response: `200 { "ok": true, "processed": 12, "skipped": 3, "ms": 8421 }`.
 
 ---
 
-## Implementation map (`apps/api/src`)
+## Implementation map (`backend-py/app`)
 
 ```
-app.ts                 Hono app: middleware chain + route mounting + OpenAPI + /docs
-adapters/vercel.ts     export default handle(app)            (api/[[...route]].ts)
-adapters/firebase-functions.ts  onRequest(app.fetch)          (Blaze only, optional)
-middleware/            cors, requestId, appCheck, auth, tier, rateLimit, quota, budget, errors
-routes/                me, graph, check, explainer, ask, follows, internal
-services/              gemini.ts, embeddings.ts, remoteConfig.ts, firestore.ts, usage.ts
-config.ts              env parsing (Zod)
+main.py         FastAPI app: CORS, body limit, request log, error handlers, /v1/health, /healthz, /docs, /v1/openapi.json
+deps.py         App Check + ID token verification, tier, rate limit (current_user dependency)
+quota.py        Postgres usage counters (atomic upsert), global AI budget, refund
+config.py       env + Remote Config (REST, cached 5 min) with code defaults; Secret Manager
+db.py           Cloud SQL connector pool (IAM auth, asyncpg, pgvector)
+routes/         user (me, follows), graph (retrieve, search), check, explainer, ask, internal
+graphrag/       ingest, claims (claim keys, synonyms), search (local/global/keyword), context, communities, text
+ai/             gemini.py (grounded, json_out, embed), prompts/, schemas.py (pydantic)
+jobs/           communities, recheck, cleanup (python -m app.jobs.<name>)
 ```
 
-Middleware order and quota pattern: `docs/architecture/04-auth-and-quotas.md`.
+Middleware order and quota pattern: [ARCHITECTURE.md](ARCHITECTURE.md) → Auth & quotas.
 
 ## Example (client)
 
@@ -208,7 +230,7 @@ else if (res.error.code === "quota_exceeded" && res.error.details.upgrade) showU
 ```
 
 ```bash
-curl -X POST https://us-central1-threadnews-4c8bd.cloudfunctions.net/api/v1/graph/retrieve \
+curl -X POST https://threadnewsapi.136-67-251-179.sslip.io/v1/graph/retrieve \
   -H "Authorization: Bearer $ID_TOKEN" -H "X-Firebase-AppCheck: $APPCHECK" \
   -H "Content-Type: application/json" \
   -d '{"mode":"local","headline":"…","claims":[],"entities":[],"budget":"device"}'

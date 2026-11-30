@@ -10,78 +10,69 @@ Built for the #BuildHybridAI hackathon (Firebase AI Logic hybrid inference). **D
 - **Case A — still current:** brief, sources, Follow.
 - **Case B — moved on:** a fact in the article was revised, contradicted or overtaken. Show "what changed" and a full explainer.
 - **On-device first** (Gemini Nano via Firebase AI Logic `PREFER_ON_DEVICE`); cloud + Google Search only when needed; a **knowledge graph + GraphRAG** remembers every story.
+- Architecture diagram with numbered flow: `docs/architecture.svg`. All docs live in `docs/` (index below).
 
 ## Repo map
 
 ```
 frontend/website          Website (Vite + React + TS) → Firebase Hosting
 frontend/chromeExtension  Chrome extension (WXT + React + TS, MV3, side panel)
-frontend/shared           Zod schemas, types, on-device prompts, AI client wrapper (firebase/ai), API client, config keys, UI
-backend/server            API server (Hono + TS, Node) → Cloud Functions 2nd gen (src/functions.ts: api + 3 scheduled jobs). routes/ middleware.ts gemini.ts prompts.ts (server prompts) rc.ts
-backend/graphRAG          Knowledge-graph logic: ingest, entity resolution, local/global search, context packing, communities
-backend/database          firestore.rules, firestore.indexes.json, remoteconfig.template.json, rules tests
-docs/                     All design docs (see index below)
+frontend/shared           Zod schemas, types, on-device prompts, AI client wrapper (firebase/ai), API client, config keys, story helpers, UI, Data Connect SDK
+backend-py                LIVE API (FastAPI, Python 3.12, uv) on a Compute Engine VM: app/{main,deps,quota,config,db}.py, routes/, graphrag/, jobs/, ai/ (server prompts); scripts/ tests/
+dataconnect               SQL Connect: schema/schema.gql (Postgres tables, the graph), connector/queries.gql (read-only client queries)
+backend/database          firestore.rules (check history), remoteconfig.template.json, rules tests
+backend/server            Previous API (Hono, Cloud Functions), unused since 2026-11-29; still holds scripts/seed.mjs (the seeding script)
+backend/graphRAG          Previous GraphRAG library (TypeScript, Firestore), unused
+docs/                     All docs (see index below)
 ```
-Docs still say `apps/api` → `backend/server`, `packages/graph` → `backend/graphRAG`, `packages/shared` → `frontend/shared`.
 
 ## Commands
 
 ```bash
 pnpm i                      # install (pnpm workspaces)
 pnpm dev                    # website
-pnpm dev:api                # API on :8787 (backend/server/.env.local)
 pnpm dev:ext                # extension (WXT dev, loads unpacked)
-pnpm emulators              # Firebase Auth + Firestore emulators
-pnpm test                   # Vitest, all packages
+pnpm test                   # Vitest, all TS packages
 pnpm test:rules             # Firestore rules tests (emulator)
-pnpm test:emulator          # graph ingest → retrieve → communities on the emulator
-pnpm eval                   # prompt evals on golden stories
-pnpm lint && pnpm typecheck
+pnpm typecheck
 pnpm build                  # all apps
-pnpm seed                   # seed the graph (backend/server/scripts/seed.mjs + stories.seed.json)
-pnpm deploy:api             # bundle + `firebase deploy --only functions:api` (needs `firebase login` once)
+API_BASE_URL=… CRON_SECRET=… pnpm seed <file>   # seed the graph via /internal/admin/seed
+
+cd backend-py && uv sync && uv run pytest        # API tests (add TEST_DATABASE_URL for DB + route tests)
+uv run --env-file .env uvicorn app.main:app --reload   # API on :8000
+firebase deploy --only dataconnect               # Postgres schema + client queries
+firebase deploy --only hosting                   # website
 ```
+API deploy: push to `main`, then pull + `uv sync --frozen` + restart on the VM (`docs/DEVELOPMENT.md` → Deploy).
 
 ## Hard rules (do not break)
 
-1. **Spend only the $300 Google Cloud trial credit.** Firebase project `threadnews-4c8bd` is on **Blaze**, billed to the free-trial billing account (credit expires 90 days after activation; judging runs to Dec 16). Use free tiers first (see *Google Cloud* below); anything that could cost more than a few dollars a day needs the user's OK. A Cloud Billing budget alert must exist. Keep `backend/server` framework-portable (Hono): it runs on Cloud Functions; `src/vercel.ts` + `pnpm --filter @threadnews/server deploy:vercel` remain as a fallback.
+1. **Spend only the $300 Google Cloud trial credit.** Firebase project `threadnews-4c8bd` is on **Blaze**, billed to the free-trial billing account (credit expires 90 days after activation; judging runs to Dec 16). Use free tiers first (see *Google Cloud* below); anything that could cost more than a few dollars a day needs the user's OK. A Cloud Billing budget alert must exist.
 2. **Firebase AI Logic must be imported and called at runtime** in web and extension (hackathon requirement). All on-device-first jobs go through `frontend/shared/src/ai` with `InferenceMode.PREFER_ON_DEVICE`.
-3. **Every expensive cloud AI call goes through `backend/server`** (Google Search grounding, explainer, cloud Q&A, embeddings, extraction). Never call these from the client — quotas can't be enforced there.
+3. **Every expensive cloud AI call goes through the API (`backend-py`)** (Google Search grounding, explainer, cloud Q&A, embeddings, extraction). Never call these from the client — quotas can't be enforced there.
 4. **Every API request is verified:** Firebase ID token (`Authorization: Bearer`) + App Check token (`X-Firebase-AppCheck`). Tier = `firebase.sign_in_provider == 'anonymous'` ? guest : member.
 5. **Never store or send full article text.** Only headline, publisher, publish date, URL hash, extracted claims and entities leave the device.
 6. **Grounded results must render Google Search suggestions** (`searchEntryPoint.renderedContent`) **and sources** (`groundingChunks`) via `<SourceList>`. No exceptions.
-7. **Clients never write `kg_*` or `usage/*`.** Only `backend/server` (Admin SDK) does.
+7. **Clients never write the graph or usage.** Only the API writes Postgres; Data Connect exposes read-only queries, no client mutations. Clients write only their own Firestore `users/{uid}/checks`.
 8. **Extension bundles all code.** No remote scripts, no CDN, no `eval` (MV3 + Web Store policy).
-9. **No secrets in the repo.** Firebase web config is public by design; Gemini API key and cron secret live in **Secret Manager** (`firebase functions:secrets:set`); production needs no service-account key (runtime identity). A key is only for local dev (`.env.local`, gitignored). See `.env.example` files.
-10. **Stay inside the Firestore free quota** (50k reads / 20k writes / 20k deletes per day; Blaze bills beyond it). Batch reads, cache, never scan whole collections in request paths.
+9. **No secrets in the repo.** Firebase web config is public by design; Gemini API key and cron secret live in **Secret Manager**; production needs no service-account key (the VM runs as `threadnews-api@…`, Gemini via Vertex AI). Keys only for local dev (`.env` / `.env.local`, gitignored). See `.env.example` files.
+10. **Keep the database cheap.** Cloud SQL is a db-f1-micro: no full-table scans in request paths, use the indexes, keep `LIMIT`s. Firestore (check history only) stays inside its free quota.
 11. **No truth verdicts.** UI copy says "still current" / "story has moved on" / "backed by N sources" — never "true", "false", "fake", "certified".
 12. English UI. Apache-2.0 license header not required per file.
 
 ## Google Cloud ($300 trial credit)
 
-Same project as Firebase (`threadnews-4c8bd`). Deployed: Firestore `(default)` in `nam5`; API on Cloud Functions `https://us-central1-threadnews-4c8bd.cloudfunctions.net/api`; Cloud Scheduler jobs `cronCommunities` / `cronRecheck` / `cronCleanup`; secrets in Secret Manager.
-
-| Service | Use it for | Cost note |
-|---|---|---|
-| **Cloud Run** | Underneath Cloud Functions 2nd gen. Direct Cloud Run is an option for `backend/server` (Hono via `@hono/node-server`, `gcloud run deploy --source`). Runs as a service account in the project → **no service-account key**, same region as Firestore (`us-central1`). | Free tier: 2M requests, 180k vCPU-s / month; `min-instances=0` |
-| **Cloud Functions (2nd gen)** | **In use:** `api` (`onRequest`) + 3 `onSchedule` jobs. Firestore triggers are available. `/v1/check` ingests before responding, because Cloud Run throttles CPU after the response | Free tier: 2M invocations / month |
-| **Cloud Scheduler** | **In use** via `onSchedule` (communities hourly, recheck 6-hourly, cleanup daily) | 3 jobs free per billing account (we have 3) |
-| **Secret Manager** | **In use:** `GEMINI_API_KEY`, `CRON_SECRET` | 6 active versions free |
-| **Vertex AI (Gemini)** | Optional: same models via the service account instead of an API key (`@google/genai` with `vertexai: true`) | Paid from credit; Search grounding billed per query either way |
-| **Cloud Logging / Monitoring** | API logs (`gemini usage` lines show tokens + searches per call), uptime check on `/v1/health` | 50 GiB logs / month free |
-| **Cloud Billing budgets** | Required: alert at 50% / 90% of the credit | Free |
-
-Not needed: Cloud SQL, GKE, Pub/Sub, Memorystore (Firestore + in-memory caches cover it). The API moved off Vercel in ADR-018.
+Same project as Firebase (`threadnews-4c8bd`). Live: API on Compute Engine `threadnews-api` (e2-micro, us-west1-b) → `https://threadnewsapi.136-67-251-179.sslip.io`; Cloud SQL `threadnews-fdc` (PostgreSQL + pgvector, db-f1-micro) via SQL Connect; jobs as systemd timers; Gemini via Vertex AI; secrets in Secret Manager; Firestore only for check history. What runs where and what it costs: `docs/ARCHITECTURE.md`. The old Cloud Functions API + Cloud Scheduler jobs are unused and should be deleted (`docs/DEVELOPMENT.md` → Still to do). Not needed: GKE, Pub/Sub, Memorystore.
 
 ## Conventions
 
-- TypeScript strict everywhere. ESM. Node 22.
-- **Zod schemas in `frontend/shared/src/schemas` are the single source of truth** for API bodies, AI structured output and Firestore documents. Infer types from them.
+- TypeScript strict everywhere. ESM. Node 22. API: Python 3.12, `uv`, type hints, pydantic v2.
+- **Zod schemas in `frontend/shared/src/schemas` are the single source of truth** for API bodies, AI structured output and stored documents; `backend-py/app/ai/schemas.py` (pydantic) mirrors them, `dataconnect/schema/schema.gql` defines the tables. Infer types from them.
 - AI structured output: pass the JSON schema generated from Zod; validate the response with Zod; on failure retry once, then return a typed error.
-- Prompts live in `frontend/shared/src/prompts` (on-device) and `backend/server/src/prompts.ts` (server) as versioned constants (`GATEKEEPER_V1`). Changing a prompt = bump version + run `pnpm eval`.
-- Model names, limits and thresholds come from **Remote Config** (keys in `frontend/shared/src/config/keys.ts` + `backend/server/src/rc.ts`) with code defaults. Never hard-code a model name elsewhere.
+- Prompts live in `frontend/shared/src/prompts` (on-device) and `backend-py/app/ai/prompts` (server) as versioned constants (`GATEKEEPER_V1`). Changing a prompt = bump version + re-run the evals.
+- Model names, limits and thresholds come from **Remote Config** (keys in `frontend/shared/src/config/keys.ts` + `backend-py/app/config.py`) with code defaults. Never hard-code a model name elsewhere.
 - API errors: `{ error: { code, message, details? } }` with codes from `docs/API.md`.
-- React: function components, TanStack Query for server state, no global state lib unless needed. Tailwind + shadcn/ui. Follow `DESIGN.md`.
+- React: function components, TanStack Query for server state, no global state lib unless needed. Tailwind + shadcn/ui. Follow `docs/DESIGN.md`.
 - File names: `kebab-case.ts`, components `PascalCase.tsx`.
 - Commits: Conventional Commits (`feat(api): …`).
 
@@ -90,34 +81,33 @@ Not needed: Cloud SQL, GKE, Pub/Sub, Memorystore (Firestore + in-memory caches c
 - Types + Zod schema updated; unit tests for logic; rules test if Firestore access changed.
 - Works with **Nano available** and **Nano unavailable** (cloud fallback) — test both.
 - Works as **guest** and **member**; limit-reached state handled.
-- Loading, empty and error states per `DESIGN.md`.
+- Loading, empty and error states per `docs/DESIGN.md`.
 - No new secrets, no article text persisted, no remote code in extension.
 - Docs updated if behavior or API changed.
 
-## Docs index
+## Docs index (all in `docs/`)
 
 | Doc | Read when |
 |---|---|
+| `README.md` | Project overview, judge install |
+| `ARCHITECTURE.md` + `architecture.svg` | Understanding the system: what runs where, data model, auth & quotas, security, cost |
+| `DEVELOPMENT.md` | Run locally, env, tests, deploys, Remote Config |
+| `API.md` | Adding/changing endpoints, calling the API |
+| `GRAPHRAG.md` | Graph ingest, retrieval, communities |
+| `PROMPTS.md` | Hybrid AI split, any prompt or structured output |
+| `WEBSITE.md` / `EXTENSION.md` | App-specific work |
 | `DESIGN.md` | Any UI work |
-| `BACKEND.md` | Frontend ↔ backend: live URLs, env, API usage, deploying the website + extension |
-| `ARCHITECTURE.md` + `docs/architecture/*` | Understanding the system, adding services |
-| `docs/API.md` | Adding/changing endpoints |
-| `docs/GRAPHRAG.md` | Graph ingest, retrieval, communities |
-| `docs/PROMPTS.md` | Any AI prompt or structured output |
-| `docs/WEBSITE.md` / `docs/EXTENSION.md` | App-specific work |
-| `docs/DEPLOYMENT.md` | Env vars, deploys, cron, free-tier limits |
-| `docs/TESTING.md` | Tests, evals, emulators |
-| `docs/ROADMAP.md` | What to build today |
-| `docs/SUBMISSION.md` | Devpost checklist, video, judge access |
+| `DECISIONS.md` | Why things are the way they are; add a row for new decisions |
+| `SUBMISSION.md` | Devpost checklist, video, judge access |
 
 ## Skills & tooling
 
 Shared for all contributors via `.claude/settings.json` and `.claude/skills/`. First-time setup: `./scripts/setup-claude.sh` (see README → Contributor setup).
 
-**Precedence:** DESIGN.md is the source of truth for colors (Chrome palette), font (Inter) and components. frontend-design and Apple HIG skills give principles only; if they conflict with DESIGN.md, DESIGN.md wins. Repo docs (docs/*) win over generic Firebase skills (e.g. the API is `backend/server` on Vercel/Cloud Run, not App Hosting).
+**Precedence:** `docs/DESIGN.md` is the source of truth for colors (Chrome palette), font (Inter) and components. frontend-design and Apple HIG skills give principles only; if they conflict with DESIGN.md, DESIGN.md wins. Repo docs (docs/*) win over generic Firebase skills (e.g. the API is `backend-py` on a Compute Engine VM, not App Hosting).
 
 **Plugins**
-- `firebase@firebase` (firebase/agent-skills): Firebase CLI, Auth, Firestore, rules, Remote Config, Hosting, AI Logic basics. Use: `firebase-basics`, `firebase-ai-logic-basics`, `firebase-auth-basics`, `firebase-firestore`, `firestore-rules-creation`, `firebase-security-rules-auditor`, `firebase-remote-config-basics`, `firebase-hosting-basics`. Ignore: analytics, crashlytics, data-connect, app-hosting, extension-to-functions, xcode.
+- `firebase@firebase` (firebase/agent-skills): Firebase CLI, Auth, Firestore, rules, Remote Config, Hosting, AI Logic basics. Use: `firebase-basics`, `firebase-ai-logic-basics`, `firebase-auth-basics`, `firebase-firestore`, `firestore-rules-creation`, `firebase-security-rules-auditor`, `firebase-remote-config-basics`, `firebase-hosting-basics`, `firebase-data-connect-basics` (SQL Connect schema/queries). Ignore: analytics, crashlytics, app-hosting, extension-to-functions, xcode.
 - `frontend-design@claude-plugins-official`: visual polish and design principles for new UI. DESIGN.md wins.
 - `chrome-devtools-mcp@chrome-devtools-plugins`: Chrome DevTools MCP + skills. Debug the website/extension (console, network, performance, a11y, LCP).
 - `ponytail@ponytail` (DietrichGebert/ponytail): lazy-senior-dev mode, auto-on via SessionStart hook. Simplest working solution, YAGNI. `/ponytail lite|full|ultra`, `/ponytail-review`, `/ponytail-help`.

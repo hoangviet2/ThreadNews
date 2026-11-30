@@ -1,4 +1,4 @@
-"""Pure logic, ported cases from backend/graphRAG/test/graph.test.ts plus the thresholds in docs/Update.md."""
+"""Pure logic, ported cases from backend/graphRAG/test/graph.test.ts plus the thresholds in docs/DECISIONS.md."""
 
 import pytest
 

@@ -32,7 +32,7 @@ export class ApiError extends Error {
 export function onError(err: Error, c: Context) {
   if (err instanceof ApiError) return c.json({ error: { code: err.code, message: err.message, ...(err.details ? { details: err.details } : {}) } }, err.status);
   if (err instanceof HTTPException && err.status === 413) return c.json({ error: { code: "invalid_argument", message: "Request body too large." } }, 413);
-  // Never echo stacks or upstream messages (docs/architecture/06-security-privacy.md).
+  // Never echo stacks or upstream messages (docs/ARCHITECTURE.md).
   console.error(JSON.stringify({ id: c.get("requestId"), msg: "unhandled", err: String(err) }));
   return c.json({ error: { code: "internal", message: "Something on our side failed. Try again." } }, 500);
 }

@@ -19,5 +19,5 @@ export async function getOnDeviceStatus(): Promise<OnDeviceStatus> {
   }
 }
 
-/** ⚡ only when Nano is ready right now (docs/architecture/02-hybrid-ai.md "Knowing which path ran"). */
+/** ⚡ only when Nano is ready right now (docs/PROMPTS.md "Hybrid AI"). */
 export const isOnDeviceReady = async () => (await getOnDeviceStatus()) === "available";

@@ -5,7 +5,7 @@ description: ThreadNews Chrome MV3 extension rules — WXT, side panel, on-deman
 
 # Chrome extension MV3 (ThreadNews)
 
-Source of truth: `docs/EXTENSION.md` (manifest, entry points, flow, release checklist). Auth code: `docs/architecture/04-auth-and-quotas.md`. Permissions rationale: `docs/architecture/06-security-privacy.md`. UI: `DESIGN.md` → Extension side panel.
+Source of truth: `docs/EXTENSION.md` (manifest, entry points, flow, release checklist). Auth code: `docs/ARCHITECTURE.md`. Permissions rationale: `docs/ARCHITECTURE.md`. UI: `DESIGN.md` → Extension side panel.
 
 ## Rules
 

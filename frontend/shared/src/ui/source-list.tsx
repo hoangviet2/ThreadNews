@@ -23,7 +23,7 @@ export function byTimeline(sources: Source[]): Source[] {
 
 /**
  * Google Search suggestions, rendered as-is in a sandboxed iframe: no scripts, popups allowed so
- * links open (CLAUDE.md hard rule 6, docs/architecture/06-security-privacy.md). Never behind a toggle.
+ * links open (CLAUDE.md hard rule 6, docs/ARCHITECTURE.md). Never behind a toggle.
  */
 /**
  * Declared before Google's markup (left untouched): the frame uses the app's light/dark scheme and stays

@@ -52,7 +52,7 @@ export type FirebaseAuthDeps<A> = {
   signInUnavailableReason?: string | null;
 };
 
-/** Anonymous bootstrap (everyone is signed in) + Google upgrade (docs/architecture/04-auth-and-quotas.md). */
+/** Anonymous bootstrap (everyone is signed in) + Google upgrade (docs/ARCHITECTURE.md). */
 export function createFirebaseAuthAdapter<A>(d: FirebaseAuthDeps<A>): AuthAdapter & { getIdToken(): Promise<string | null> } {
   let user: AuthUser | null = null;
   const subs = new Set<(u: AuthUser | null) => void>();

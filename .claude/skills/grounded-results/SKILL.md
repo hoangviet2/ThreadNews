@@ -5,7 +5,7 @@ description: Mandatory display rules for Google Search grounded results in Threa
 
 # Grounded results (ThreadNews)
 
-Source of truth: `docs/API.md` → *Grounding object*, `DESIGN.md` → `SourceList`, `docs/architecture/02-hybrid-ai.md` → *Grounding display obligations*. CLAUDE.md hard rule 6.
+Source of truth: `docs/API.md` → *Grounding object*, `DESIGN.md` → `SourceList`, `docs/PROMPTS.md` → *Grounding display obligations*. CLAUDE.md hard rule 6.
 
 ## The rule
 
@@ -18,7 +18,7 @@ If a response has grounding (API: `grounding` non-null, Gemini: `groundingMetada
 
 ## Pipeline
 
-- `apps/api` passes grounding through **unchanged** (only the shape mapping above). It never drops it, even on cached results. If storing grounded output is restricted, re-render on demand (see `06-security-privacy.md`).
+- `apps/api` passes grounding through **unchanged** (only the shape mapping above). It never drops it, even on cached results. If storing grounded output is restricted, re-render on demand (see `docs/ARCHITECTURE.md`).
 - `packages/shared/schemas` defines `Grounding` in Zod. Clients render it only through `<SourceList>` in `packages/ui`.
 - Ungrounded responses (`grounding: null`, e.g. on-device checks) show graph sources only, with no empty suggestions box.
 

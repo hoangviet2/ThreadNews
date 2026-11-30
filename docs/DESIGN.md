@@ -1,6 +1,6 @@
 # DESIGN.md — UI & UX guidelines
 
-Applies to `apps/web`, `apps/extension` and `packages/ui`. Claude Code: follow this for every screen and component.
+Applies to `frontend/website`, `frontend/chromeExtension` and `frontend/shared/src/ui`. Claude Code: follow this for every screen and component.
 
 ## 1. Product feel
 
@@ -41,7 +41,7 @@ Inference badge (small, next to results): **⚡ On-device** (`Zap`) or **☁️ 
 
 ## 4. Design tokens
 
-Implemented as CSS variables in `packages/ui/styles/tokens.css`, mapped into Tailwind theme. Light + dark (follow `prefers-color-scheme`; the Google Search suggestion widget also adapts to it).
+Implemented as CSS variables in `frontend/shared/src/ui/styles.css`, mapped into Tailwind theme. Light + dark (follow `prefers-color-scheme`; the Google Search suggestion widget also adapts to it).
 
 ```css
 :root {
@@ -67,7 +67,7 @@ Implemented as CSS variables in `packages/ui/styles/tokens.css`, mapped into Tai
 - **Elevation:** borders over shadows. One shadow level for popovers only.
 - **Motion:** 150–200 ms ease-out for expand/collapse and status changes. Respect `prefers-reduced-motion`. No looping animation except the checking spinner.
 
-## 5. Components (`packages/ui`)
+## 5. Components (`frontend/shared/src/ui`)
 
 | Component | Purpose / rules |
 |---|---|
@@ -127,7 +127,7 @@ loading (skeleton) · success · empty · error (retry) · offline (on-device st
 
 ## 9. Brand
 
-- Name: **ThreadNews** — one word, capital T and N. Defined once in `packages/shared/config/brand.ts`.
+- Name: **ThreadNews** — one word, capital T and N. Defined once in `frontend/shared/src/config/brand.ts`.
 - Idea behind the name: every story is a **thread** of events; we show where your article sits on it and what came after.
 - Logo mark: a single thread line running through three dots (past → your article → now), the last dot filled. Monochrome, works at 16px (toolbar icon). Icons at 16/32/48/128 for the extension.
 - The thread motif can repeat in the UI: the `Timeline` is drawn as the same line, with "You are here" on the article's dot.

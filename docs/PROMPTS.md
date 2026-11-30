@@ -1,6 +1,25 @@
 # PROMPTS.md — prompts & structured outputs
 
-Source of truth: `packages/shared/prompts/*.ts` (versioned constants) and `packages/shared/schemas/ai.ts` (Zod). This doc explains them. **Changing a prompt = bump its version + run `pnpm eval`.**
+Source of truth: on-device prompts in `frontend/shared/src/prompts/index.ts`, server prompts in `backend-py/app/ai/prompts` (versioned constants, ported unchanged from the TypeScript API), schemas in `frontend/shared/src/schemas/ai.ts` (Zod; pydantic mirror in `backend-py/app/ai/schemas.py`). This doc explains them. **Changing a prompt = bump its version + re-run the golden checks.**
+
+## Hybrid AI: which path runs what
+
+**Rule of thumb:** Nano reads the page; the cloud knows the world. Client jobs go through Firebase AI Logic with `InferenceMode.PREFER_ON_DEVICE` (`frontend/shared/src/ai/engine.ts` + `jobs.ts`); anything grounded, long or quota-limited goes through the API (`backend-py/app/ai/gemini.py`, Gemini on Vertex AI). AI Logic's single per-minute limit can't express guest vs member daily quotas, hence the split.
+
+| Job | Path | Model | Output | Tier |
+|---|---|---|---|---|
+| Gatekeeper, Reader, Graph check, Ask router, local Ask | client | Nano, cloud fallback `gemini-3.5-flash-lite` | `GatekeeperResult`, text, `CheckResult`, router, `AskAnswer` | all |
+| Cloud check | `/v1/check` | `gemini-3.8-flash` + Google Search, then `flash-lite` to structure | `CheckResult` + `GraphExtraction` | quota |
+| Explainer | `/v1/explainer` | `gemini-3.8-flash` + Google Search | `Explainer` | quota |
+| Ask (cloud / global) | `/v1/ask` | `flash-lite` map + `gemini-3.8-flash` reduce | `AskAnswer` | member |
+| Community summary | communities job | `flash-lite` | `CommunitySummary` | — |
+| Embeddings | API | `gemini-embedding-2`, 768 dims | `number[768]` | — |
+
+Model names come from Remote Config. On-device limits to design around: single-turn, **9,216 tokens total** (article ≤ ~6k, graph context ≤ 1.5k, instructions ≤ 800), text only, no tools or grounding, desktop Chrome 148+ with enough hardware; the first use downloads the model after a user click. The ⚡ / ☁️ badge comes from `LanguageModel.availability()` before each call.
+
+**Grounding obligations:** any grounded response must show the Google Search suggestions (`searchEntryPointHtml`, sandboxed iframe) and the sources (`grounding.chunks`) via `<SourceList>`; the API passes grounding through unchanged, cached results included.
+
+**Failures:** Nano unavailable → AI Logic falls back to the cloud (☁️); invalid structured output → retry once, then a typed error; quota / budget → 429 / 503 with an upgrade hint while on-device features continue; Gemini 5xx or timeout → retry once, refund, `502 upstream_error`.
 
 ## Global rules for every prompt
 
@@ -164,8 +183,8 @@ happening across it: main actors, main developments, what changed recently. Neut
 | Structure (cloud) | ~4k | 2k |
 | Explainer (cloud) | ~12k | 2k |
 
-Nano hard limit is 9,216 tokens total — `packages/shared/ai/budget.ts` trims inputs before every on-device call.
+Nano hard limit is 9,216 tokens total — `frontend/shared/src/ai/budget.ts` trims inputs before every on-device call.
 
 ## Evals
 
-`pnpm eval` runs gatekeeper, graph check and structure prompts against `packages/graph/eval/golden.json` and prints status accuracy / change precision. Targets in `docs/TESTING.md`.
+Golden checks: `backend-py/tests/test_logic.py::test_every_prompt_renders` keeps every server prompt renderable; no eval runner is committed yet; targets: status accuracy ≥ 85%, change precision ≥ 80%, false "moved on" ≤ 10%, valid JSON first try ≥ 95%.

@@ -51,7 +51,7 @@ export const RetrieveResponse = z.object({
 });
 export type RetrieveResponse = z.infer<typeof RetrieveResponse>;
 
-/** POST /v1/graph/search — explore stories by keywords (BACKEND.md §4). */
+/** POST /v1/graph/search — explore stories by keywords (docs/API.md §4). */
 export const SearchRequest = z.object({ query: z.string().trim().min(2).max(200) });
 export type SearchRequest = z.infer<typeof SearchRequest>;
 

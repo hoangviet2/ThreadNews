@@ -1,4 +1,4 @@
-"""End-to-end check of a deployed API (docs/Update.md Phase 6).
+"""End-to-end check of a deployed API (docs/DECISIONS.md 021).
 
   API_URL=https://… SMOKE_APPCHECK_DEBUG_TOKEN=… uv run python -m scripts.smoke
   add OLD_API_URL=https://… to also compare response shapes with the TypeScript API.

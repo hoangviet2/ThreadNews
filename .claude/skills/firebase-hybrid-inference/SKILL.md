@@ -5,7 +5,7 @@ description: ThreadNews rules for Firebase AI Logic hybrid inference (Gemini Nan
 
 # Firebase hybrid inference (ThreadNews)
 
-Source of truth: `docs/architecture/02-hybrid-ai.md` (jobs, limits, failure handling) and `docs/PROMPTS.md` (prompt text, schemas, token budgets). Read them before you change anything. This file lists only the rules.
+Source of truth: `docs/PROMPTS.md` (jobs, limits, failure handling) and `docs/PROMPTS.md` (prompt text, schemas, token budgets). Read them before you change anything. This file lists only the rules.
 
 ## Rules
 

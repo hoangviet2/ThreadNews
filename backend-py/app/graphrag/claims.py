@@ -29,7 +29,7 @@ def slug(s: str) -> str:
 
 
 def fact_key(subject: str, predicate: str) -> str:
-    """Identity of a fact across time (docs/architecture/03-data-model.md)."""
+    """Identity of a fact across time (docs/ARCHITECTURE.md)."""
     return f"{slug(subject)}::{slug(canonical_predicate(predicate))}"
 
 
